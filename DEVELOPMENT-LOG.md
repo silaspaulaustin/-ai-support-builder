@@ -22,3 +22,4 @@ All Phase 1 recommendations approved (A1–A8). Exception: in practice the proje
 - Added: env validation (`src/lib/env/`), `/api/health`, baseline security headers, placeholder home page, Vitest and Playwright configs, CI workflow, Prettier, `.editorconfig`, `.gitattributes`, `.nvmrc`, `.env.example`.
 - Verified locally: typecheck ✅, lint ✅, format check ✅, unit tests 7/7 ✅, production build ✅. E2E not run locally (browser not installed); CI not yet run (no GitHub remote).
 - `git init -b main`. Checked the tracked-file list: no secrets, `node_modules` or `scaffold-tmp`.
+- Product owner added the private GitHub remote and pushed `main`. The GitHub Actions CI run passed (typecheck, lint, format, unit, build, E2E), as reported by the product owner. M2.1 marked COMPLETED.

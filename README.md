@@ -4,7 +4,7 @@ A multi-tenant SaaS that lets small businesses turn their website and documents 
 
 ## Current status
 
-**Phase 2 — M2.1 Project foundation: NEEDS REVIEW.** The project skeleton, tooling and checks work. There are no product features yet (no sign-up, agents or chat). The plan is in [PHASE-1-DISCOVERY-REPORT.md](PHASE-1-DISCOVERY-REPORT.md).
+**Phase 2 — M2.1 Project foundation: COMPLETED.** Next: M2.2 Supabase wiring. The project skeleton, tooling and checks work. There are no product features yet (no sign-up, agents or chat). The plan is in [PHASE-1-DISCOVERY-REPORT.md](PHASE-1-DISCOVERY-REPORT.md).
 
 ## Stack
 

@@ -31,13 +31,19 @@ export type PublicEnv = z.infer<typeof publicEnvSchema>;
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
 
 export class EnvValidationError extends Error {
-  constructor(public readonly problems: string[]) {
+  // Declared explicitly (not as a constructor parameter property) so this
+  // file is plain "erasable" TypeScript that Node can run directly — used by
+  // scripts/check-env.mts.
+  readonly problems: string[];
+
+  constructor(problems: string[]) {
     super(
       `Invalid or missing environment variables:\n${problems
         .map((p) => `  - ${p}`)
         .join("\n")}\nSee .env.example for the full list.`,
     );
     this.name = "EnvValidationError";
+    this.problems = problems;
   }
 }
 

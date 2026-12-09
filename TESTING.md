@@ -43,5 +43,5 @@
 | 2026-12-08 | format:check     | ✅ pass                                             |
 | 2026-12-08 | unit (Vitest)    | ✅ 7/7 passed                                       |
 | 2026-12-08 | build            | ✅ pass (routes: `/`, `/_not-found`, `/api/health`) |
-| 2026-12-08 | e2e (Playwright) | ⏸ NOT RUN: browser not installed locally            |
-| 2026-12-08 | CI               | ⏸ NOT RUN: no GitHub remote yet                     |
+| 2026-12-08 | e2e (Playwright) | ✅ pass in CI (not run locally: no browser)         |
+| 2026-12-08 | CI               | ✅ pass (reported by product owner)                 |

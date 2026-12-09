@@ -20,7 +20,7 @@ Status labels: COMPLETED · IN PROGRESS · BLOCKED · NEEDS REVIEW · NOT STARTE
 
 ## Phase 2 — Foundation — IN PROGRESS
 
-M2.1 status: **NEEDS REVIEW**. Local checks pass. E2E and CI are unverified until the Playwright browser is installed and the GitHub remote exists.
+M2.1 status: **COMPLETED**. Local checks pass, and the GitHub Actions CI run (including E2E) passed, as reported by the product owner.
 
 | Milestone             | Deliverable                                                                                                  | Done when                           |
 | --------------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------- |
