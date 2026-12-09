@@ -1,0 +1,197 @@
+# Database Schema
+
+**Status:** PROPOSED (Phase 1). No migrations exist yet. The SQL migrations in `supabase/migrations/` will become the source of truth once created.
+**Last updated:** 2026-12-08
+
+## Conventions
+
+- Postgres (Supabase). Primary keys are `uuid` (`gen_random_uuid()`).
+- **Every tenant-owned table has `org_id uuid not null`**, an index on it, and RLS enabled.
+- `created_at timestamptz default now()`; `updated_at` maintained by trigger.
+- Enums are Postgres `text` + `check` constraints, which are easier to evolve than enum types.
+- Soft delete is used only where needed for recovery (organizations). Everything else uses hard delete with cascades.
+
+## Entity relationships
+
+```mermaid
+erDiagram
+  auth_users ||--|| profiles : has
+  organizations ||--o{ memberships : has
+  profiles ||--o{ memberships : has
+  organizations ||--o{ agents : owns
+  organizations ||--o{ knowledge_sources : owns
+  knowledge_sources ||--o{ knowledge_chunks : split_into
+  knowledge_sources ||--o{ ingestion_jobs : processed_by
+  agents }o--o{ knowledge_sources : agent_sources
+  agents ||--o{ agent_versions : published_as
+  agents ||--o{ conversations : handles
+  conversations ||--o{ messages : contains
+  conversations ||--o{ knowledge_gaps : produces
+  organizations ||--o{ usage_events : incurs
+  organizations ||--o| subscriptions : "has (Phase 5)"
+  conversations ||--o{ leads : "captures (Phase 4)"
+  organizations ||--o{ audit_logs : records
+```
+
+## MVP tables
+
+### `profiles`
+
+| Column     | Type        | Notes                           |
+| ---------- | ----------- | ------------------------------- |
+| id         | uuid PK     | = `auth.users.id` (FK, cascade) |
+| full_name  | text        |                                 |
+| created_at | timestamptz |                                 |
+
+### `platform_admins`
+
+`user_id uuid PK → auth.users`. Platform staff are kept **separate** from business roles, and there is no RLS read for normal users.
+
+### `organizations` (a business / tenant)
+
+| Column                  | Type          | Notes                                                                           |
+| ----------------------- | ------------- | ------------------------------------------------------------------------------- |
+| id                      | uuid PK       |                                                                                 |
+| name                    | text not null |                                                                                 |
+| industry                | text          | check in (`ecommerce`,`restaurant`,`salon_spa`,`hotel`,`home_services`,`other`) |
+| website_url             | text          |                                                                                 |
+| timezone                | text          | default `UTC`                                                                   |
+| plan                    | text          | default `trial` (until Phase 5 billing)                                         |
+| onboarding_completed_at | timestamptz   |                                                                                 |
+| deleted_at              | timestamptz   | soft delete + scheduled purge                                                   |
+
+### `memberships`
+
+| Column  | Type    | Notes                                                     |
+| ------- | ------- | --------------------------------------------------------- |
+| org_id  | uuid FK | PK part                                                   |
+| user_id | uuid FK | PK part                                                   |
+| role    | text    | `owner` \| `admin` \| `agent` (human support) \| `viewer` |
+
+Index: `(user_id)`.
+
+### `agents`
+
+| Column               | Type                     | Notes                                                                                                                                      |
+| -------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| id                   | uuid PK                  |                                                                                                                                            |
+| org_id               | uuid FK                  |                                                                                                                                            |
+| name, description    | text                     |                                                                                                                                            |
+| use_case             | text                     | template key                                                                                                                               |
+| status               | text                     | `draft` \| `published` \| `inactive`                                                                                                       |
+| public_key           | text unique              | random, used by widget (not a secret, but unguessable)                                                                                     |
+| allowed_origins      | text[]                   | e.g. `{https://example.com}`                                                                                                               |
+| config               | jsonb                    | draft config: tone, instructions, greeting, fallback, escalation keywords, widget theme, model settings. Validated by a shared Zod schema. |
+| published_version_id | uuid FK → agent_versions | what the widget actually serves                                                                                                            |
+
+### `agent_versions`
+
+An immutable snapshot of `config` at publish time (`id, agent_id, org_id, version int, config jsonb, published_by, created_at`). This lets owners edit a draft without breaking the live widget, and lets them roll back.
+
+### `agent_knowledge_sources`
+
+`(agent_id, source_id, org_id)`. Each agent chooses which knowledge sources it uses.
+
+### `knowledge_sources`
+
+| Column                   | Type         | Notes                                               |
+| ------------------------ | ------------ | --------------------------------------------------- |
+| id                       | uuid PK      |                                                     |
+| org_id                   | uuid FK      |                                                     |
+| type                     | text         | `file` \| `url` \| `faq` \| `text`                  |
+| title                    | text         |                                                     |
+| status                   | text         | `queued` \| `processing` \| `ready` \| `failed`     |
+| error_message            | text         | user-readable                                       |
+| storage_path             | text         | for files (private bucket `knowledge/{org_id}/...`) |
+| url                      | text         | for URL type                                        |
+| mime_type, size_bytes    | text, bigint |                                                     |
+| content_hash             | text         | skip re-embed when unchanged                        |
+| raw_text                 | text         | for `faq`/`text` sources typed in dashboard         |
+| chunk_count, token_count | int          |                                                     |
+| last_processed_at        | timestamptz  |                                                     |
+
+### `knowledge_chunks`
+
+| Column      | Type              | Notes                                             |
+| ----------- | ----------------- | ------------------------------------------------- |
+| id          | uuid PK           |                                                   |
+| org_id      | uuid              | denormalized for RLS + filtering                  |
+| source_id   | uuid FK (cascade) |                                                   |
+| chunk_index | int               |                                                   |
+| content     | text              |                                                   |
+| metadata    | jsonb             | heading path, page number, url                    |
+| token_count | int               |                                                   |
+| embedding   | vector(N)         | N fixed by chosen embedding model (decided in M3) |
+| fts         | tsvector          | generated column from `content`                   |
+
+Indexes: HNSW on `embedding` (cosine), GIN on `fts`, btree `(org_id, source_id)`.
+Search runs through a `SECURITY INVOKER` SQL function `match_chunks(org_id, source_ids[], query_embedding, query_text, k)` implementing hybrid RRF.
+
+### `ingestion_jobs`
+
+`id, org_id, source_id, status (queued|running|succeeded|failed), attempts, run_after, locked_at, last_error, created_at`. Workers claim jobs with `FOR UPDATE SKIP LOCKED`.
+
+### `conversations`
+
+| Column                      | Type        | Notes                                                                          |
+| --------------------------- | ----------- | ------------------------------------------------------------------------------ |
+| id                          | uuid PK     |                                                                                |
+| org_id, agent_id            | uuid FK     |                                                                                |
+| agent_version_id            | uuid        | which config answered                                                          |
+| visitor_id                  | text        | random id from widget                                                          |
+| token_hash                  | text        | hash of the visitor's conversation token                                       |
+| channel                     | text        | `widget` \| `test` (test console conversations are kept separate from metrics) |
+| status                      | text        | `open` \| `needs_human` \| `human_active` (P4) \| `resolved` \| `closed`       |
+| resolution                  | text        | `ai_resolved` \| `human_resolved` \| `unresolved` \| null                      |
+| assigned_to                 | uuid        | Phase 4                                                                        |
+| csat_score                  | smallint    | Phase 4                                                                        |
+| origin_url, user_agent      | text        | context only                                                                   |
+| started_at, last_message_at | timestamptz | index `(org_id, last_message_at desc)`                                         |
+
+### `messages`
+
+| Column                                     | Type        | Notes                                                |
+| ------------------------------------------ | ----------- | ---------------------------------------------------- |
+| id                                         | uuid PK     |                                                      |
+| org_id, conversation_id                    | uuid        |                                                      |
+| role                                       | text        | `visitor` \| `assistant` \| `human` \| `system`      |
+| content                                    | text        |                                                      |
+| source_chunk_ids                           | uuid[]      | citations                                            |
+| confidence                                 | real        | 0–1                                                  |
+| flags                                      | text[]      | e.g. `no_answer`, `escalated`, `injection_suspected` |
+| model, provider                            | text        |                                                      |
+| input_tokens, output_tokens, cached_tokens | int         |                                                      |
+| latency_ms                                 | int         |                                                      |
+| created_at                                 | timestamptz | index `(conversation_id, created_at)`                |
+
+### `knowledge_gaps`
+
+`id, org_id, agent_id, conversation_id, message_id, question, status (open|answered|dismissed), resolved_source_id, created_at`. This powers the **Improve** loop.
+
+### `usage_events` and `usage_monthly`
+
+- `usage_events`: `org_id, agent_id, kind (chat|embedding), provider, model, input_tokens, output_tokens, cached_tokens, cost_micros bigint, created_at`. Append-only.
+- `usage_monthly`: `(org_id, period)` rollup of messages, conversations, tokens and cost, updated in the same transaction as each event. This is what limits are checked against.
+- `model_prices`: `provider, model, input_per_mtok_micros, output_per_mtok_micros, cached_per_mtok_micros, effective_from`. Prices live in data, not code.
+
+### `audit_logs`
+
+`id, org_id, actor_user_id, action, target_type, target_id, ip, metadata jsonb, created_at`. Insert-only. Covers publishing an agent, deleting a source, role changes, exports and billing changes.
+
+## Later phases (designed, not built)
+
+- **Phase 4:** `leads` (`name, email, phone, inquiry_type, message, consent_text, consent_at, retention_until`), `invitations`, `notifications`, `conversation_assignments` history.
+- **Phase 5:** `subscriptions` (`stripe_customer_id, stripe_subscription_id, plan, status, current_period_end, cancel_at`), `plans` (limits as data), `stripe_events` (processed webhook IDs for idempotency).
+
+## RLS policy model
+
+- Helper: `public.org_role(org uuid) returns text` (`SECURITY DEFINER`, `search_path` pinned). It returns the caller's role in that org, or null.
+- **Read:** `org_role(org_id) is not null`.
+- **Write:** role ∈ (`owner`,`admin`) for agents, knowledge and settings; `agent` role may update conversations and messages (Phase 4).
+- `knowledge_chunks`, `ingestion_jobs`, `usage_*`, `audit_logs`: **read-only** to members. Writes happen only via the service role in server code.
+- `platform_admins`: no policies for regular users. Admin features use the service role behind an explicit `requirePlatformAdmin()` check.
+- Storage bucket `knowledge` is **private**. The object path prefix `{org_id}/` is checked by storage policies.
+
+## Migrations
+
+None yet. Each migration will be listed here with its purpose and whether it is destructive.

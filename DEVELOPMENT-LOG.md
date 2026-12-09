@@ -1,0 +1,24 @@
+# Development Log
+
+## 2026-12-08 — Phase 1: Discovery & architecture
+
+- Inspected the project folder. It contained only empty documentation files. No code, not a Git repo, located inside OneDrive.
+- Researched competitor pricing (Chatbase, Tidio/Lyro, Intercom/Fin, Botpress) via web search. Figures are third-party and unverified; sources are listed in PHASE-1-DISCOVERY-REPORT.md.
+- Wrote: PHASE-1-DISCOVERY-REPORT.md, ARCHITECTURE.md, DATABASE-SCHEMA.md, API-DOCUMENTATION.md, PROJECT-ROAD-MAP.md, DECISIONS.md, SECURITY.md (new), TESTING.md, README.md.
+- No code, dependencies, database or external services created.
+- **Blocked on:** product-owner approval of decisions A1–A8 in the report.
+
+## 2026-12-08 — Approvals received
+
+All Phase 1 recommendations approved (A1–A8). Exception: in practice the project stays in the OneDrive folder; the user declined commands that worked outside it (see D-009).
+
+## 2026-12-08 — M2.1 Project foundation
+
+- Generated the official Next.js starter (`create-next-app@latest`: Next 16.5.1, React 19.3.1, Tailwind 4.3.3) into `scaffold-tmp/`. The project folder name has spaces and capitals, which npm package names can't contain. Root files were written from it; the leftover `scaffold-tmp/` is ignored by Git, TS, ESLint and Prettier and can be deleted by hand.
+- Dependencies added: `zod` (validation), `server-only` (build-time guard against leaking server code to the browser). Dev: `vitest`, `@playwright/test`, `prettier`, `prettier-plugin-tailwindcss`, `eslint-config-prettier`, `@types/node@24`.
+- **Error 1:** `npm install vitest` failed with ERESOLVE. Cause: the starter pins `@types/node@^20`, while Vitest 5 requires `^22 || >=24`. Fix: upgraded to `@types/node@^24` to match our Node 24 target, as recommended by the Next.js Vitest guide. No `--force` or `--legacy-peer-deps`.
+- **Error 2:** `tsc` reported `Cannot find name 'LayoutProps'`. Cause: Next.js generates route types (`LayoutProps`, `PageProps`) into `.next/types` during a build. A standalone type check ran before they existed. Fix: `typecheck` runs `next typegen && tsc --noEmit` (documented in the bundled Next.js CLI docs).
+- **Tooling issue:** several PowerShell commands showed "command contains malformed syntax that cannot be parsed: push timed out after 5000ms" in the approval prompt. Cause: Claude Code's PowerShell command parser timing out during its pre-approval safety analysis, not Git (no repository existed yet). Fix: run commands through the Bash tool, one simple command at a time.
+- Added: env validation (`src/lib/env/`), `/api/health`, baseline security headers, placeholder home page, Vitest and Playwright configs, CI workflow, Prettier, `.editorconfig`, `.gitattributes`, `.nvmrc`, `.env.example`.
+- Verified locally: typecheck ✅, lint ✅, format check ✅, unit tests 7/7 ✅, production build ✅. E2E not run locally (browser not installed); CI not yet run (no GitHub remote).
+- `git init -b main`. Checked the tracked-file list: no secrets, `node_modules` or `scaffold-tmp`.
