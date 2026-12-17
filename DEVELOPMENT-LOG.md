@@ -58,3 +58,4 @@ All Phase 1 recommendations approved (A1–A8). Exception: in practice the proje
 - Product owner reviewed the `/design-system` preview in the browser and approved merging. Merged into `main` (conflict only in this log; both entries kept).
 - Post-merge fix: Prettier was scanning `.claude/worktrees/` (a full repo copy on another branch). Excluded `.claude` from Prettier, TypeScript, ESLint and Git.
 - Post-merge verification on `main`: typecheck ✅, lint ✅, format ✅, Vitest **87/87** ✅ (includes the 15 live tenant-isolation tests, which were skipped in the worktree), build ✅, E2E **22/22** (desktop + mobile) ✅. Awaiting: GitHub CI.
+- Pushed; GitHub CI green (reported by product owner). M2.3 and Phase 2 marked COMPLETED.

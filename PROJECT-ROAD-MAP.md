@@ -18,13 +18,13 @@ Status labels: COMPLETED · IN PROGRESS · BLOCKED · NEEDS REVIEW · NOT STARTE
 | M1.2 Competitor research (pricing; onboarding not yet hands-on)         | COMPLETED (partial: no hands-on trials) |
 | M1.3 Positioning, MVP scope, architecture, schema, AI/RAG design, risks | COMPLETED                               |
 
-## Phase 2 — Foundation — IN PROGRESS
+## Phase 2 — Foundation — COMPLETED (2026-12-17)
 
 M2.1 status: **COMPLETED**. Local checks pass, and the GitHub Actions CI run (including E2E) passed, as reported by the product owner.
 
 M2.2 status: **COMPLETED** (2026-12-17). Migration applied to the dev project; 15/15 live tenant-isolation tests pass locally; GitHub CI green (reported by product owner; integration tests skipped there until CI has a database, see D-011).
 
-M2.3 status: **NEEDS REVIEW** (2026-12-17). All checks pass locally, including E2E 22/22 and real-browser accessibility scans; awaiting GitHub CI and product-owner review. Preview at `/design-system`.
+M2.3 status: **COMPLETED** (2026-12-17). Product owner reviewed the `/design-system` preview; merged to `main`; locally Vitest 87/87 and E2E 22/22; GitHub CI green (reported by product owner).
 
 | Milestone             | Deliverable                                                                                                  | Done when                           |
 | --------------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------- |
