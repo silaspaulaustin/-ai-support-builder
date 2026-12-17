@@ -70,3 +70,12 @@ All Phase 1 decisions D-001 to D-007 were approved on 2026-12-08.
 - **Alternatives:** a second hosted Supabase project with GitHub secrets (pauses when idle, needs secret management); reusing the dev project (puts the dev secret key in GitHub; rejected).
 - **Why:** $0, no secrets in GitHub, fresh isolated data each run, and it proves migrations build a database from scratch. Cost: ~2 extra minutes per run.
 - Resolves the open item in D-011.
+
+## D-013 · 2026-12-17 · APPROVED (M2.3 started by product owner; follows Phase 1 "Radix primitives + Tailwind") — Design system
+
+- **Components:** our own small set in `src/components/ui/`, styled with Tailwind. Interactive parts that are hard to make accessible (Dialog, Toast, the mobile menu, `asChild`) use **Radix** (`radix-ui` package), which handles focus trapping, Escape, screen-reader announcements. No full UI kit, no icon library yet (inline SVG).
+- **Tokens:** semantic CSS variables in `src/app/globals.css` (`primary`, `muted-foreground`, …), light and dark (follows the OS setting; no manual theme switch yet). Teal primary. Every text/background pair meets WCAG AA (4.5:1 text, 3:1 borders/focus ring); a unit test recomputes this from the CSS.
+- **Accessibility enforcement:** the full `jsx-a11y` **strict** lint rule set as errors (Next enables only 6, as warnings); axe-core checks in component tests (jsdom) and in E2E (real Chromium, including colour contrast, light + dark).
+- **Plugin loading:** `eslint-plugin-jsx-a11y` is loaded from `eslint-config-next`'s own copy, because the plugin's peer range doesn't list ESLint 10 yet and we don't force installs.
+- **Preview route:** `/design-system` (noindex, 404 when `VERCEL_ENV=production`) shows every component inside the app shell. Not linked from the product.
+- **Known limits:** `cn()` doesn't merge conflicting Tailwind classes (no `tailwind-merge`); `className` on components is for layout only. Revisit if this bites.

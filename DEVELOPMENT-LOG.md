@@ -41,3 +41,16 @@ All Phase 1 recommendations approved (A1–A8). Exception: in practice the proje
 
 - CI now starts a temporary local Supabase (Docker) before `npm test`; `scripts/ci-supabase-env.mjs` exports its URL/keys (accepts new and legacy key names; prints names only). `REQUIRE_INTEGRATION_TESTS=1` in CI turns a missing database into a failure.
 - Verified locally: env script with new-style, legacy and missing keys; required mode fails without a database; full check 22/22. **Not verifiable locally:** `supabase start` (needs Docker); awaiting the CI run.
+
+## 2026-12-17 — M2.3 Design system
+
+- Product owner said "start M2.3 now". Worked on branch `worktree-m2.3-design-system`.
+- Dependencies: `radix-ui` 1.9 (runtime). Dev: `jsdom`, `@testing-library/{react,dom,user-event,jest-dom}`, `axe-core`. `npm audit`: 0 vulnerabilities.
+- **Error 1:** `npm install -D eslint-plugin-jsx-a11y` failed with ERESOLVE (plugin's peer range stops at ESLint 9; we use 10). Fix: no forced install; the ESLint config loads the copy that `eslint-config-next` already ships (D-013). Verified: 33 strict rules active as errors, and a deliberately broken snippet produces 4 a11y errors.
+- Added tokens (`globals.css`), `src/lib/cn.ts`, components Button, Input, Card, Dialog, Toast, Table, EmptyState, the AppShell, and the `/design-system` preview (components gallery + an empty-dashboard example).
+- Vitest now has two projects: `node` (unit/integration) and `components` (jsdom).
+- Proved the tests can fail: a low-contrast colour made 4 token tests fail; removing the dialog title made the dialog test fail. Both restored.
+- **Error 2:** E2E spec used `import.meta`, but Playwright loads `.ts` specs as CommonJS. Fix: resolve the axe file from the project root.
+- **Error 3:** 3 E2E failures, all test bugs: the toast text also appears in Radix's screen-reader live region (two matches), and on mobile the sidebar is hidden after the menu closes. Fixed the assertions (and now also assert the live-region announcement).
+- Installed Chromium locally into `node_modules` (`PLAYWRIGHT_BROWSERS_PATH=0`) so E2E could run here for the first time.
+- Verified locally: typecheck ✅, lint ✅, format ✅, Vitest 72 passed / 15 skipped (integration: no `.env.local` in the worktree; tenancy code unchanged) ✅, build ✅, E2E 22/22 (desktop + mobile) ✅. **Awaiting:** GitHub CI.
