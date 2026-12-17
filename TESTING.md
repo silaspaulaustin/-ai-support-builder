@@ -28,7 +28,7 @@
 | `npm run test:e2e`         | Playwright. Needs `npm run build` first and `npx playwright install chromium` once |
 | `npm run check`            | typecheck + lint + format check + all Vitest tests                                 |
 
-**Integration tests and CI:** integration tests talk to the real Supabase dev project. When the Supabase settings are absent (GitHub CI today), they are **reported as skipped**, never silently passed. Giving CI its own database is an open decision (see DECISIONS.md D-011).
+**Integration tests and CI:** locally, integration tests talk to your Supabase dev project (from `.env.local`); without those settings they are **reported as skipped**, never silently passed. In CI, a temporary local Supabase is started in Docker with all migrations applied, and `REQUIRE_INTEGRATION_TESTS=1` makes a missing database a **failure** (DECISIONS.md D-012).
 
 ## Current coverage
 

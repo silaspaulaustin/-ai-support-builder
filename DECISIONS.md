@@ -63,3 +63,10 @@ All Phase 1 decisions D-001 to D-007 were approved on 2026-12-08.
 - **Organizations are created only through `create_organization()`**, which atomically adds the caller as owner (limit: 10 owned orgs per account, an abuse guard).
 - **Least-privilege grants on top of RLS:** users may update only safe columns (`plan` and `deleted_at` are server-only); memberships are read-only to users until invitations/roles (Phase 4); `platform_admins` has no user access.
 - **Open (needs decision later):** integration tests are skipped in GitHub CI because CI has no database. Options: a separate Supabase test project with keys stored as GitHub secrets, or Docker-based local Supabase in CI. Recommend deciding before M3.1 so auth tests run in CI.
+
+## D-012 · 2026-12-17 · APPROVED (option A) — CI runs database tests on a temporary local Supabase
+
+- **Decision:** each CI run starts Supabase in Docker (`supabase start`, unneeded services excluded), applies all migrations to an empty database, and runs the integration tests against it. `REQUIRE_INTEGRATION_TESTS=1` makes a missing database a CI failure, not a skip.
+- **Alternatives:** a second hosted Supabase project with GitHub secrets (pauses when idle, needs secret management); reusing the dev project (puts the dev secret key in GitHub; rejected).
+- **Why:** $0, no secrets in GitHub, fresh isolated data each run, and it proves migrations build a database from scratch. Cost: ~2 extra minutes per run.
+- Resolves the open item in D-011.

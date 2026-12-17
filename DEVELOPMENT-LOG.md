@@ -36,3 +36,8 @@ All Phase 1 recommendations approved (A1–A8). Exception: in practice the proje
 - Full check: typecheck ✅, lint ✅, format ✅, Vitest 22/22 ✅, build ✅.
 - **CI failure after push (2026-12-17):** GitHub Actions reported failure. Reproduced locally by blanking `NEXT_PUBLIC_SUPABASE_URL`: `TypeError: Cannot destructure property 'NEXT_PUBLIC_SUPABASE_URL' of 'env' as it is null`. Cause (my bug): Vitest runs a skipped `describe` body to collect tests, and the body read `env`. Fix: all key-dependent setup moved into `beforeAll`. Verified both modes: without keys 15 skipped / run succeeds; with keys 22/22 pass.
 - Fix pushed; GitHub CI green (reported by product owner). M2.2 marked COMPLETED.
+
+## 2026-12-17 — CI database (D-012, option A)
+
+- CI now starts a temporary local Supabase (Docker) before `npm test`; `scripts/ci-supabase-env.mjs` exports its URL/keys (accepts new and legacy key names; prints names only). `REQUIRE_INTEGRATION_TESTS=1` in CI turns a missing database into a failure.
+- Verified locally: env script with new-style, legacy and missing keys; required mode fails without a database; full check 22/22. **Not verifiable locally:** `supabase start` (needs Docker); awaiting the CI run.
