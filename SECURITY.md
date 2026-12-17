@@ -26,6 +26,20 @@
 
 Security headers (CSP, `frame-ancestors` on the dashboard, `X-Content-Type-Options`, `Referrer-Policy`); the embed page is the only frameable route. CSRF protection comes from server actions plus same-site cookies. All inputs are validated with Zod at the boundary. Parameterized queries only. Output is escaped (React default; no `dangerouslySetInnerHTML` for model output — Markdown is rendered with a sanitizer).
 
+## Authentication (built in M3.1)
+
+- **Passwords** are stored and checked by Supabase Auth (bcrypt); the app never stores them. Minimum 8 characters, maximum 72 bytes (bcrypt limit).
+- **Email verification is required** before first login (hosted default; local/CI config matches).
+- **Session check:** `getClaims()` verifies the token signature; `getSession()` (cookie only, untrusted) is not used on the server. Checked in each protected page/action via `requireUser()`; the proxy redirect is only an optimisation.
+- **No account enumeration:** sign-up and forgot-password respond identically whether or not the email exists; login says only "Incorrect email or password".
+- **Open-redirect guard:** `next` parameters pass through `safeNextPath()` (relative same-site paths only; unit tested against known bypasses).
+- **Email links** are built from `NEXT_PUBLIC_APP_URL` (config), never from request headers (host-header injection).
+- **Sign-out** is a POST Server Action, so third-party pages can't log users out via a link.
+- **Logs** record auth error codes only, never emails or passwords.
+- **Rate limiting:** Supabase Auth's built-in limits for now (app-level limits on our own endpoints come with the widget API, M3.8).
+- **Limitation:** the default ("PKCE") email links must be opened in the same browser that requested them. Opening elsewhere shows a clear message; switching to `token_hash` email templates removes the limitation (planned with the custom email provider decision).
+- **Before launch:** custom SMTP provider (Supabase's built-in sender is rate-limited and for development only), production Site URL and redirect allowlist, consider CAPTCHA on sign-up.
+
 ## Data handling
 
 - Retention defaults are **pending a product decision** (report Q3).

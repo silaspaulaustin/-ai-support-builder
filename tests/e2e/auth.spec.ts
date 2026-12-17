@@ -1,0 +1,190 @@
+import { randomUUID } from "node:crypto";
+import { resolve } from "node:path";
+
+import { expect, test, type Page } from "@playwright/test";
+
+const axePath = resolve("node_modules/axe-core/axe.min.js");
+
+async function axeViolations(page: Page): Promise<string[]> {
+  await page.addScriptTag({ path: axePath });
+  return page.evaluate(async () => {
+    // @ts-expect-error axe is injected onto window by the script above.
+    const results = await window.axe.run(document);
+    return (results.violations as Array<{ id: string; help: string }>).map(
+      (v) => `${v.id}: ${v.help}`,
+    );
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Safe anywhere: these never cause Supabase to send an email.
+// ---------------------------------------------------------------------------
+
+test("signed-out visitors are sent from the dashboard to login", async ({
+  page,
+}) => {
+  await page.goto("/dashboard");
+  await expect(page).toHaveURL(/\/login\?next=%2Fdashboard$/);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Log in" }),
+  ).toBeVisible();
+});
+
+test("sign-up shows field errors for invalid input", async ({ page }) => {
+  await page.goto("/signup");
+  await page.getByLabel("Work email").fill("not-an-email");
+  await page.getByLabel("Password").fill("short");
+  await page.getByRole("button", { name: "Create account" }).click();
+
+  await expect(page.getByText("Enter your name.")).toBeVisible();
+  await expect(page.getByText("Enter a valid email address.")).toBeVisible();
+  await expect(page.getByText("Use at least 8 characters.")).toBeVisible();
+  // The typed email is kept; the password is never sent back to the page.
+  await expect(page.getByLabel("Work email")).toHaveValue("not-an-email");
+  await expect(page.getByLabel("Password")).toHaveValue("");
+});
+
+test("login with unknown credentials shows a generic error", async ({
+  page,
+}) => {
+  await page.goto("/login");
+  await page
+    .getByLabel("Email")
+    .fill(`nobody-${randomUUID().slice(0, 8)}@example.com`);
+  await page.getByLabel("Password").fill("definitely-wrong-password");
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page.locator("form").getByRole("alert")).toHaveText(
+    "Incorrect email or password.",
+  );
+});
+
+test("an invalid email link explains what to do", async ({ page }) => {
+  await page.goto("/auth/confirm?code=not-a-real-code&next=%2Fdashboard");
+  await expect(page).toHaveURL(/\/login\?error=confirm_link$/);
+  await expect(page.locator("form").getByRole("alert")).toContainText(
+    "couldn't sign you in from that link",
+  );
+});
+
+for (const path of ["/signup", "/login", "/forgot-password", "/check-email"]) {
+  test(`${path} has no accessibility violations`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    expect(await axeViolations(page)).toEqual([]);
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Full email journey. Needs the temporary Supabase + Mailpit test inbox that
+// CI starts (MAILPIT_URL). Never run against the hosted dev project: test
+// sign-ups would send real emails to fake addresses.
+// ---------------------------------------------------------------------------
+
+const MAILPIT_URL = process.env.MAILPIT_URL;
+
+type MailpitList = { messages?: Array<{ ID: string; Subject: string }> };
+type MailpitMessage = { HTML: string };
+
+/** Polls the test inbox for the newest matching email and returns its link. */
+async function emailLink(to: string, subject: RegExp): Promise<string> {
+  const query = encodeURIComponent(`to:"${to}"`);
+  for (let attempt = 0; attempt < 40; attempt++) {
+    const list = (await (
+      await fetch(`${MAILPIT_URL}/api/v1/search?query=${query}`)
+    ).json()) as MailpitList;
+    const match = list.messages?.find((m) => subject.test(m.Subject));
+    if (match) {
+      const message = (await (
+        await fetch(`${MAILPIT_URL}/api/v1/message/${match.ID}`)
+      ).json()) as MailpitMessage;
+      const href = /href="([^"]*\/verify\?[^"]*)"/.exec(message.HTML)?.[1];
+      if (href) return href.replaceAll("&amp;", "&");
+    }
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  throw new Error(`No email matching ${subject} arrived for ${to}`);
+}
+
+test.describe("email journey (test inbox)", () => {
+  test.skip(!MAILPIT_URL, "Needs MAILPIT_URL (CI's temporary Supabase).");
+
+  test("sign up → confirm → sign out → log in → reset password", async ({
+    page,
+  }, testInfo) => {
+    // One run is enough; the mobile layout is covered by the tests above.
+    test.skip(testInfo.project.name !== "desktop-chromium", "desktop only");
+    test.setTimeout(90_000);
+
+    const email = `e2e-${randomUUID().slice(0, 8)}@example.com`;
+    const password = "first password 123";
+    const newPassword = "second password 456";
+
+    // Sign up.
+    await page.goto("/signup");
+    await page.getByLabel("Your name").fill("E2E Tester");
+    await page.getByLabel("Work email").fill(email);
+    await page.getByLabel("Password").fill(password);
+    await page.getByRole("button", { name: "Create account" }).click();
+    await expect(page).toHaveURL(/\/check-email$/);
+
+    // Can't log in before confirming.
+    await page.goto("/login");
+    await page.getByLabel("Email").fill(email);
+    await page.getByLabel("Password").fill(password);
+    await page.getByRole("button", { name: "Log in" }).click();
+    await expect(page.locator("form").getByRole("alert")).toContainText(
+      "Please confirm your email first",
+    );
+
+    // Confirm via the emailed link → signed in on the dashboard.
+    await page.goto(await emailLink(email, /confirm/i));
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page.getByTestId("signed-in-as")).toHaveText(email);
+
+    // Signed-in users skip the login page.
+    await page.goto("/login");
+    await expect(page).toHaveURL(/\/dashboard$/);
+
+    // Sign out.
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await expect(page).toHaveURL(/\/login\?signedOut=1$/);
+    await expect(page.locator("form").getByRole("status")).toHaveText(
+      "You've been signed out.",
+    );
+
+    // Protected page is closed again; login returns to it.
+    await page.goto("/dashboard");
+    await expect(page).toHaveURL(/\/login\?next=%2Fdashboard$/);
+    await page.getByLabel("Email").fill(email);
+    await page.getByLabel("Password").fill(password);
+    await page.getByRole("button", { name: "Log in" }).click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await expect(page).toHaveURL(/\/login/);
+
+    // Password reset.
+    await page.goto("/forgot-password");
+    await page.getByLabel("Email").fill(email);
+    await page.getByRole("button", { name: "Send reset link" }).click();
+    await expect(page).toHaveURL(/\/check-email$/);
+    await page.goto(await emailLink(email, /reset/i));
+    await expect(page).toHaveURL(/\/reset-password$/);
+    await page.getByLabel("New password", { exact: true }).fill(newPassword);
+    await page.getByLabel("Confirm new password").fill(newPassword);
+    await page.getByRole("button", { name: "Update password" }).click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await expect(page).toHaveURL(/\/login/);
+
+    // Old password no longer works; new one does.
+    await page.getByLabel("Email").fill(email);
+    await page.getByLabel("Password").fill(password);
+    await page.getByRole("button", { name: "Log in" }).click();
+    await expect(page.locator("form").getByRole("alert")).toHaveText(
+      "Incorrect email or password.",
+    );
+    await page.getByLabel("Password").fill(newPassword);
+    await page.getByRole("button", { name: "Log in" }).click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+  });
+});

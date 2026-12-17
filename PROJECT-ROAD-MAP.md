@@ -32,7 +32,9 @@ M2.3 status: **COMPLETED** (2026-12-17). Product owner reviewed the `/design-sys
 | M2.2 Supabase wiring  | Supabase clients (user + service), first migration (profiles, orgs, memberships, RLS helper), RLS tests      | Cross-tenant test proves isolation  |
 | M2.3 Design system    | Tokens, typography, core components (Button, Input, Card, Dialog, Toast, Table, EmptyState), app shell + nav | Components render; a11y lint passes |
 
-## Phase 3 — MVP — NOT STARTED
+## Phase 3 — MVP — IN PROGRESS
+
+M3.1 status: **NEEDS REVIEW** (2026-12-17). Built and verified locally (Vitest 113/113, E2E 38 passed); awaiting CI (first run of the email journey) and the product owner's manual sign-up test.
 
 | Milestone                     | Deliverable                                                                                                      |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------- |

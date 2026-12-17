@@ -25,6 +25,9 @@ jobs:
       # Placeholder for CI only (the app requires 32+ chars). Not a real
       # secret: it protects nothing outside this throwaway runner.
       JOBS_SECRET: ci-placeholder-not-a-real-secret-0123456789
+      # Mailpit: the temporary Supabase's test inbox (supabase/config.jsonc
+      # local_smtp.port). E2E reads confirmation/reset emails from it.
+      MAILPIT_URL: http://127.0.0.1:54324
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -38,17 +41,18 @@ jobs:
       # Temporary Supabase (Docker) inside this runner. Applies every file in
       # supabase/migrations/ to an empty database, so it also proves the
       # migrations build a database from scratch. Discarded after the run.
+      # Mailpit (test inbox) is kept for the E2E email journey.
       - name: Start temporary Supabase
         run: >-
           npx supabase start
-          -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+          -x realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
       - name: Export Supabase connection settings
         run: npx supabase status -o json | node scripts/ci-supabase-env.mjs
       - run: npm test
       - run: npm run build
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
-      - name: E2E smoke tests
+      - name: E2E tests (incl. sign-up/login/reset email journey)
         run: npm run test:e2e
       - uses: actions/upload-artifact@v4
         if: failure()

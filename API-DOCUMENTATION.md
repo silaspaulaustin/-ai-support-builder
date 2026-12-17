@@ -1,7 +1,22 @@
 # API Documentation
 
-**Status:** PROPOSED boundaries (Phase 1). No endpoints exist yet.
-**Last updated:** 2026-12-08
+**Status:** Authentication built (M3.1); widget and job endpoints still PROPOSED.
+**Last updated:** 2026-12-17
+
+## Built: authentication (M3.1)
+
+| Surface                           | Type                      | Input (validated with Zod)                           | Result                                                                                                                                           |
+| --------------------------------- | ------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `signUpAction`                    | Server Action             | `fullName` (1–100), `email`, `password` (8–72 bytes) | Redirect `/check-email`. Same response whether or not the email exists.                                                                          |
+| `logInAction`                     | Server Action             | `email`, `password`, `next` (optional)               | Redirect to `safeNextPath(next)` (default `/dashboard`). Errors: "Incorrect email or password", "Please confirm your email first", rate limited. |
+| `forgotPasswordAction`            | Server Action             | `email`                                              | Always redirect `/check-email` (except when rate limited).                                                                                       |
+| `resetPasswordAction`             | Server Action             | `password`, `confirmPassword`                        | Requires the session created by the reset link. Redirect `/dashboard`.                                                                           |
+| `signOutAction`                   | Server Action (POST only) | —                                                    | Redirect `/login?signedOut=1`.                                                                                                                   |
+| `GET /auth/confirm?code=…&next=…` | Route handler             | `code` **or** `token_hash`+`type`; `next`            | Creates the session from an email link, redirects to `next`. On failure: `/login?error=confirm_link` or `/forgot-password?error=reset_link`.     |
+
+Code: `src/lib/auth/actions.ts`, `src/app/auth/confirm/route.ts`. Server Actions return `{ error?, fieldErrors?, values? }` to the form (never the password) instead of the JSON error shape below, which is for HTTP APIs.
+
+Protected pages: `/dashboard/**` (proxy redirect + `requireUser()` per page).
 
 ## Boundaries
 

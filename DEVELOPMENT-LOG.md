@@ -59,3 +59,12 @@ All Phase 1 recommendations approved (A1–A8). Exception: in practice the proje
 - Post-merge fix: Prettier was scanning `.claude/worktrees/` (a full repo copy on another branch). Excluded `.claude` from Prettier, TypeScript, ESLint and Git.
 - Post-merge verification on `main`: typecheck ✅, lint ✅, format ✅, Vitest **87/87** ✅ (includes the 15 live tenant-isolation tests, which were skipped in the worktree), build ✅, E2E **22/22** (desktop + mobile) ✅. Awaiting: GitHub CI.
 - Pushed; GitHub CI green (reported by product owner). M2.3 and Phase 2 marked COMPLETED.
+
+## 2026-12-17 — M3.1 Authentication
+
+- Approved: email + password only (1a), email verification required (2a).
+- Read the bundled Next.js 16 docs first: Middleware is now `proxy.ts`; auth checks belong in a data-access layer, not only layouts; with Cache Components, anything reading cookies must be inside `<Suspense>`.
+- Added: `src/lib/auth/{validation,session,actions,form-state}.ts`, `src/lib/supabase/proxy.ts`, `src/proxy.ts`, `/auth/confirm` route, pages `/signup`, `/login`, `/check-email`, `/forgot-password`, `/reset-password`, protected `/dashboard` (shell + account menu + sign out), home page links. No new dependencies.
+- Local Supabase config (CI only): email confirmation on, min password 8, redirect allowlist for ports 3100/3000, email rate limit raised for E2E retries. CI keeps Mailpit and exposes `MAILPIT_URL`.
+- **Error:** 8 E2E axe failures on first run ("all page content should be contained by landmarks"): the product-name link in the auth layout was outside any landmark. Fixed by wrapping it in `<header>`. Real accessibility bug caught by the tests.
+- Verified locally: typecheck ✅, lint ✅, format ✅, Vitest 113/113 ✅, build ✅, E2E 38 passed / 2 skipped (email journey, CI only) ✅. **Not verified yet:** the email journey (needs CI's Mailpit), and sign-up on the hosted project (needs the dashboard redirect setting + a manual test by the product owner).

@@ -1,7 +1,10 @@
+import Link from "next/link";
+
+import { buttonClasses } from "@/components/ui/button";
+
 /**
- * Placeholder home page for the project foundation milestone (M2.1).
- * It is intentionally honest: the product is not built yet. The real
- * landing page is designed after the design system (M2.3).
+ * Placeholder home page. It is intentionally honest: the product is still
+ * being built. The real marketing page comes later.
  */
 export default function Home() {
   return (
@@ -17,8 +20,16 @@ export default function Home() {
         your real business information and hands off to a human when it
         isn&apos;t sure.
       </p>
+      <div className="flex flex-wrap gap-3">
+        <Link href="/signup" className={buttonClasses("primary", "lg")}>
+          Create an account
+        </Link>
+        <Link href="/login" className={buttonClasses("secondary", "lg")}>
+          Log in
+        </Link>
+      </div>
       <p className="text-sm text-muted-foreground">
-        Foundation milestone in progress. Sign-up is not available yet.
+        Early development: accounts work; agent features are on the way.
       </p>
     </main>
   );

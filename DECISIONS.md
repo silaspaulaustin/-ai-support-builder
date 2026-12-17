@@ -79,3 +79,12 @@ All Phase 1 decisions D-001 to D-007 were approved on 2026-12-08.
 - **Plugin loading:** `eslint-plugin-jsx-a11y` is loaded from `eslint-config-next`'s own copy, because the plugin's peer range doesn't list ESLint 10 yet and we don't force installs.
 - **Preview route:** `/design-system` (noindex, 404 when `VERCEL_ENV=production`) shows every component inside the app shell. Not linked from the product.
 - **Known limits:** `cn()` doesn't merge conflicting Tailwind classes (no `tailwind-merge`); `className` on components is for layout only. Revisit if this bites.
+
+## D-014 · 2026-12-17 · APPROVED (M3.1: options 1a, 2a) — Authentication design
+
+- **Methods:** email + password only for the MVP (Google sign-in can be added later). **Email verification required** before first login.
+- **Implementation:** Supabase Auth via `@supabase/ssr` cookies; Server Actions for every form; `/auth/confirm` route accepts both `code` (PKCE, default templates) and `token_hash` (custom templates) links.
+- **Session refresh** in `src/proxy.ts` (Next.js 16's renamed middleware); **authorization** in a server-only data-access layer (`requireUser()`, `getClaims()`), per the Next.js auth guide.
+- **Signed-in area** lives at `/dashboard`; the sidebar only lists pages that exist.
+- **Testing:** the full email journey runs only in CI against the temporary Supabase and its Mailpit inbox, never against the hosted project (fake addresses would bounce and can get a project's email sending restricted).
+- **Deferred decision:** a production email provider (custom SMTP) before real customers; flagged in SECURITY.md.

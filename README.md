@@ -4,7 +4,7 @@ A multi-tenant SaaS that lets small businesses turn their website and documents 
 
 ## Current status
 
-**Phase 2 — Foundation: COMPLETED** (project setup, Supabase + tenant isolation, design system). Next: Phase 3, M3.1 Authentication. There are no product features yet (no sign-up screens, agents or chat); a component preview is at `/design-system` (not in production). The plan is in [PHASE-1-DISCOVERY-REPORT.md](PHASE-1-DISCOVERY-REPORT.md).
+**Phase 2 — Foundation: COMPLETED. Phase 3 — M3.1 Authentication: NEEDS REVIEW.** Working: sign up with email verification, log in/out, password reset, protected `/dashboard`. Not yet: business setup, agents, knowledge, chat. A component preview is at `/design-system` (not in production). The plan is in [PHASE-1-DISCOVERY-REPORT.md](PHASE-1-DISCOVERY-REPORT.md).
 
 ## Stack
 
