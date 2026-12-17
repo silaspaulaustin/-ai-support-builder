@@ -41,3 +41,4 @@ All Phase 1 recommendations approved (A1–A8). Exception: in practice the proje
 
 - CI now starts a temporary local Supabase (Docker) before `npm test`; `scripts/ci-supabase-env.mjs` exports its URL/keys (accepts new and legacy key names; prints names only). `REQUIRE_INTEGRATION_TESTS=1` in CI turns a missing database into a failure.
 - Verified locally: env script with new-style, legacy and missing keys; required mode fails without a database; full check 22/22. **Not verifiable locally:** `supabase start` (needs Docker); awaiting the CI run.
+- CI run green with `Tests 22 passed (22)` (reported by product owner): integration tests now run in CI against the temporary database. D-012 verified.
