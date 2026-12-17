@@ -1,6 +1,6 @@
 # Project Roadmap
 
-**Last updated:** 2026-12-16
+**Last updated:** 2026-12-17
 Status labels: COMPLETED · IN PROGRESS · BLOCKED · NEEDS REVIEW · NOT STARTED
 
 ## Milestone approval process
@@ -23,6 +23,8 @@ Status labels: COMPLETED · IN PROGRESS · BLOCKED · NEEDS REVIEW · NOT STARTE
 M2.1 status: **COMPLETED**. Local checks pass, and the GitHub Actions CI run (including E2E) passed, as reported by the product owner.
 
 M2.2 status: **COMPLETED** (2026-12-17). Migration applied to the dev project; 15/15 live tenant-isolation tests pass locally; GitHub CI green (reported by product owner; integration tests skipped there until CI has a database, see D-011).
+
+M2.3 status: **NEEDS REVIEW** (2026-12-17). All checks pass locally, including E2E 22/22 and real-browser accessibility scans; awaiting GitHub CI and product-owner review. Preview at `/design-system`.
 
 | Milestone             | Deliverable                                                                                                  | Done when                           |
 | --------------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------- |

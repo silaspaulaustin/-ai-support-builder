@@ -39,3 +39,6 @@ next-env.d.ts
 
 # leftover starter folder from M2.1 (safe to delete by hand)
 /scaffold-tmp/
+
+# Claude Code local state and worktrees (copies of this repo on other branches)
+/.claude/

@@ -1,33 +1,129 @@
 @import "tailwindcss";
 
 /*
- * Temporary base tokens. The full design system (colour scales, type scale,
- * spacing, radii, shadows) is defined in milestone M2.3.
+ * Design tokens (M2.3).
+ *
+ * Components use *semantic* names ("primary", "muted-foreground"), never raw
+ * colours, so a theme change happens here only. Each pair used for text has
+ * been checked for WCAG AA contrast: 4.5:1 for text, 3:1 for input borders and
+ * focus rings. tests/unit/design-tokens.test.ts recomputes these ratios from
+ * this file, so a colour change that breaks contrast fails the test suite.
+ *
+ * Token format: one hex value per line (`--name: #rrggbb;`). The contrast test
+ * parses that format, so keep it.
  */
 :root {
   --background: #ffffff;
   --foreground: #0f172a;
-  --muted: #475569;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-muted: var(--muted);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --surface: #ffffff;
+  --surface-muted: #f8fafc;
+  --muted-foreground: #475569;
+  --border: #e2e8f0;
+  --input-border: #64748b;
+  --primary: #0f766e;
+  --primary-hover: #115e59;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f5f9;
+  --secondary-hover: #e2e8f0;
+  --secondary-foreground: #0f172a;
+  --danger: #b91c1c;
+  --danger-hover: #991b1b;
+  --danger-foreground: #ffffff;
+  --success: #15803d;
+  --success-foreground: #ffffff;
+  --warning: #b45309;
+  --warning-foreground: #ffffff;
+  --ring: #0d9488;
+  --overlay: #0f172a;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     --background: #0b1120;
     --foreground: #e2e8f0;
-    --muted: #94a3b8;
+    --surface: #111827;
+    --surface-muted: #1e293b;
+    --muted-foreground: #94a3b8;
+    --border: #1e293b;
+    --input-border: #64748b;
+    --primary: #2dd4bf;
+    --primary-hover: #5eead4;
+    --primary-foreground: #042f2e;
+    --secondary: #1e293b;
+    --secondary-hover: #334155;
+    --secondary-foreground: #e2e8f0;
+    --danger: #f87171;
+    --danger-hover: #fca5a5;
+    --danger-foreground: #450a0a;
+    --success: #4ade80;
+    --success-foreground: #052e16;
+    --warning: #fbbf24;
+    --warning-foreground: #451a03;
+    --ring: #2dd4bf;
+    --overlay: #000000;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans), system-ui, sans-serif;
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input-border: var(--input-border);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-hover: var(--secondary-hover);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-danger: var(--danger);
+  --color-danger-hover: var(--danger-hover);
+  --color-danger-foreground: var(--danger-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-ring: var(--ring);
+  --color-overlay: var(--overlay);
+
+  /* Typography: Geist for UI, Geist Mono for code and IDs. */
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+
+  /* Shape and depth. */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --shadow-card: 0 1px 2px 0 rgb(15 23 42 / 0.06);
+  --shadow-overlay:
+    0 10px 30px -10px rgb(15 23 42 / 0.35), 0 4px 10px -6px rgb(15 23 42 / 0.2);
+}
+
+@layer base {
+  html {
+    color-scheme: light dark;
+  }
+
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans), system-ui, sans-serif;
+  }
+
+  /* A visible keyboard focus indicator everywhere, unless a component sets its own. */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
 }
