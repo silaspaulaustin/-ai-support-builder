@@ -23,3 +23,14 @@ All Phase 1 recommendations approved (A1–A8). Exception: in practice the proje
 - Verified locally: typecheck ✅, lint ✅, format check ✅, unit tests 7/7 ✅, production build ✅. E2E not run locally (browser not installed); CI not yet run (no GitHub remote).
 - `git init -b main`. Checked the tracked-file list: no secrets, `node_modules` or `scaffold-tmp`.
 - Product owner added the private GitHub remote and pushed `main`. The GitHub Actions CI run passed (typecheck, lint, format, unit, build, E2E), as reported by the product owner. M2.1 marked COMPLETED.
+
+## 2026-12-09 → 2026-12-16 — M2.2 Supabase wiring
+
+- Product owner created the Supabase dev project and filled `.env.local` (values never shared in chat).
+- Added `npm run env:check`: validates `.env.local` and confirms each Supabase key is the right type, printing names only. First run found the values unsaved; fixed by the product owner. Building it exposed a bug in my change (`EnvValidationError.problems` declared but never assigned); fixed.
+- Dependencies added: `@supabase/supabase-js`, `@supabase/ssr` (runtime); `supabase` CLI 3.5 (dev). `npm audit`: 0 vulnerabilities. Existing ERESOLVE _warnings_ come from Next's ESLint plugins not yet declaring ESLint 10 support; lint passes.
+- Wrote migration `tenancy_foundation` (4 tables, 4 functions, least-privilege grants, RLS). Product owner ran `supabase login` + `supabase link`. Dry run showed exactly 1 migration; confirmed the linked project matches `.env.local`; applied with `npm run db:push` equivalent.
+- Note: Supabase CLI v3 targets a _local_ database by default; commands need `--remote` for the hosted project.
+- Added `src/lib/supabase/{browser,server,admin}.ts` and generated `database.types.ts`.
+- Tenant-isolation test: 15/15 pass against the live dev DB on first run. Hardened the test cleanup to fail loudly and verify nothing is left behind; re-run 15/15.
+- Full check: typecheck ✅, lint ✅, format ✅, Vitest 22/22 ✅, build ✅.

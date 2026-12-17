@@ -16,10 +16,15 @@
     "test:e2e": "playwright test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "test:integration": "vitest run tests/integration",
+    "db:push": "supabase db push --remote",
+    "db:types": "supabase gen types typescript --remote --schema public > src/lib/supabase/database.types.ts",
     "env:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env.local scripts/check-env.mts",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run test"
   },
   "dependencies": {
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.0",
     "next": "16.5.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -37,6 +42,7 @@
     "eslint-config-prettier": "^10.2.0",
     "prettier": "^3.10.2",
     "prettier-plugin-tailwindcss": "^0.8.1",
+    "supabase": "^3.5.0",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
     "vitest": "^5.1.2"

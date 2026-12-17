@@ -52,6 +52,14 @@ Format: ID · date · status (PROPOSED / APPROVED / REJECTED / SUPERSEDED) · de
 - **Formatting:** Prettier + Tailwind class sorting. `eslint-config-prettier` disables conflicting lint rules.
 - **Type checking:** `next typegen && tsc --noEmit`, so route types exist without a full build.
 - **Node:** CI on Node 24 LTS (`.nvmrc`); `engines >=24`.
-- **Supabase key naming:** uses the newer publishable/secret key names (`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`). To verify against the Supabase dashboard in M2.2.
+- **Supabase key naming:** uses the newer publishable/secret key names (`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`). Verified in M2.2 against Supabase docs; `npm run env:check` confirms the right key type is in each slot.
 
 All Phase 1 decisions D-001 to D-007 were approved on 2026-12-08.
+
+## D-011 · 2026-12-16 · APPROVED (M2.2 brief) — Supabase wiring and tenancy rules
+
+- **Migrations** are SQL files in `supabase/migrations/`, applied with the Supabase CLI (`npm run db:push`), never by clicking in the dashboard. DB types are generated from the live schema (`npm run db:types`).
+- **Three clients:** browser and server-as-user (publishable key, RLS applies) and an admin/service client (secret key, bypasses RLS, `server-only`).
+- **Organizations are created only through `create_organization()`**, which atomically adds the caller as owner (limit: 10 owned orgs per account, an abuse guard).
+- **Least-privilege grants on top of RLS:** users may update only safe columns (`plan` and `deleted_at` are server-only); memberships are read-only to users until invitations/roles (Phase 4); `platform_admins` has no user access.
+- **Open (needs decision later):** integration tests are skipped in GitHub CI because CI has no database. Options: a separate Supabase test project with keys stored as GitHub secrets, or Docker-based local Supabase in CI. Recommend deciding before M3.1 so auth tests run in CI.

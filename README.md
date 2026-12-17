@@ -4,7 +4,7 @@ A multi-tenant SaaS that lets small businesses turn their website and documents 
 
 ## Current status
 
-**Phase 2 — M2.1 Project foundation: COMPLETED.** Next: M2.2 Supabase wiring. The project skeleton, tooling and checks work. There are no product features yet (no sign-up, agents or chat). The plan is in [PHASE-1-DISCOVERY-REPORT.md](PHASE-1-DISCOVERY-REPORT.md).
+**Phase 2 — M2.1 Project foundation: COMPLETED. M2.2 Supabase wiring: NEEDS REVIEW** (database tables + tenant isolation built and tested locally; CI pending). There are no product features yet (no sign-up screens, agents or chat). The plan is in [PHASE-1-DISCOVERY-REPORT.md](PHASE-1-DISCOVERY-REPORT.md).
 
 ## Stack
 
@@ -30,20 +30,27 @@ Requirements: Node.js 24+ (CI uses 24; developed on 26), npm, Git.
 
 ```bash
 npm install
-cp .env.example .env.local      # then fill in values (not needed yet for the placeholder page)
+cp .env.example .env.local      # then fill in values from your Supabase project
+npm run env:check               # verifies .env.local (prints names only, never values)
 npm run dev                     # http://localhost:3000
 ```
 
-| Command             | What it does                                                    |
-| ------------------- | --------------------------------------------------------------- |
-| `npm run dev`       | Start the dev server                                            |
-| `npm run typecheck` | Generate Next.js route types, then run the TypeScript compiler  |
-| `npm run lint`      | ESLint (Next.js + TypeScript rules)                             |
-| `npm run format`    | Format everything with Prettier (`format:check` to only verify) |
-| `npm test`          | Unit + integration tests (Vitest)                               |
-| `npm run build`     | Production build                                                |
-| `npm run test:e2e`  | Browser tests (Playwright) against the production build         |
-| `npm run check`     | typecheck + lint + format check + unit tests                    |
+Database (one-time per machine): `npx supabase login`, then `npx supabase link` and pick the project.
+
+| Command                    | What it does                                                    |
+| -------------------------- | --------------------------------------------------------------- |
+| `npm run dev`              | Start the dev server                                            |
+| `npm run typecheck`        | Generate Next.js route types, then run the TypeScript compiler  |
+| `npm run lint`             | ESLint (Next.js + TypeScript rules)                             |
+| `npm run format`           | Format everything with Prettier (`format:check` to only verify) |
+| `npm test`                 | Unit + integration tests (Vitest)                               |
+| `npm run test:integration` | Only live-database tests (tenant isolation)                     |
+| `npm run env:check`        | Validate `.env.local` without printing secrets                  |
+| `npm run db:push`          | Apply new migrations to the linked Supabase project             |
+| `npm run db:types`         | Regenerate TypeScript types from the database schema            |
+| `npm run build`            | Production build                                                |
+| `npm run test:e2e`         | Browser tests (Playwright) against the production build         |
+| `npm run check`            | typecheck + lint + format check + unit tests                    |
 
 First-time E2E setup (downloads a browser, ~150 MB): `npx playwright install chromium`, then `npm run build` and `npm run test:e2e`.
 
@@ -52,7 +59,11 @@ First-time E2E setup (downloads a browser, ~150 MB): `npx playwright install chr
 ```
 src/app/          Next.js routes (pages, layouts, API route handlers)
 src/lib/env/      Validated environment variables (server-only vs. browser-safe)
+src/lib/supabase/ Supabase clients (browser, server-as-user, admin) + generated DB types
+supabase/         CLI config and SQL migrations (source of truth for the schema)
+scripts/          Developer scripts (env check)
 tests/unit/       Vitest unit tests
+tests/integration/ Tests against the real Supabase dev project
 tests/e2e/        Playwright browser tests
 .github/workflows CI pipeline
 ```

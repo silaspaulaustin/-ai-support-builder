@@ -1,7 +1,7 @@
 # Database Schema
 
-**Status:** PROPOSED (Phase 1). No migrations exist yet. The SQL migrations in `supabase/migrations/` will become the source of truth once created.
-**Last updated:** 2026-12-08
+**Status:** Partially built. `profiles`, `organizations`, `memberships` and `platform_admins` exist (M2.2); all other tables are still PROPOSED. The SQL in `supabase/migrations/` is the source of truth where it differs from this document.
+**Last updated:** 2026-12-16
 
 ## Conventions
 
@@ -192,6 +192,19 @@ Search runs through a `SECURITY INVOKER` SQL function `match_chunks(org_id, sour
 - `platform_admins`: no policies for regular users. Admin features use the service role behind an explicit `requirePlatformAdmin()` check.
 - Storage bucket `knowledge` is **private**. The object path prefix `{org_id}/` is checked by storage policies.
 
+## Built functions (M2.2)
+
+| Function                                             | Who can call    | Purpose                                                                       |
+| ---------------------------------------------------- | --------------- | ----------------------------------------------------------------------------- |
+| `org_role(org uuid) → text`                          | signed-in users | Caller's role in `org`, or null. Basis of every tenant policy.                |
+| `create_organization(org_name, org_industry) → uuid` | signed-in users | Creates an org and makes the caller its owner, atomically. Max 10 owned orgs. |
+| `handle_new_user()`                                  | trigger only    | Creates a `profiles` row on signup (`full_name` from signup metadata).        |
+| `set_updated_at()`                                   | trigger only    | Maintains `updated_at`.                                                       |
+
+**Grants (on top of RLS):** signed-in users may `select` profiles/organizations/memberships (rows filtered by RLS); `update` only `profiles.full_name` and `organizations.(name, industry, website_url, timezone, onboarding_completed_at)`. No user inserts/deletes on these tables. Signed-out visitors (`anon`) have no access.
+
 ## Migrations
 
-None yet. Each migration will be listed here with its purpose and whether it is destructive.
+| Migration                               | Purpose                                                                              | Destructive |
+| --------------------------------------- | ------------------------------------------------------------------------------------ | ----------- |
+| `20261209143348_tenancy_foundation.sql` | profiles, organizations, memberships, platform_admins; helper functions; grants; RLS | No          |

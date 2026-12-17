@@ -1,6 +1,6 @@
 # Testing
 
-**Last updated:** 2026-12-08
+**Last updated:** 2026-12-16
 
 ## Strategy
 
@@ -21,27 +21,35 @@
 
 ## Commands
 
-| Command            | Notes                                                                              |
-| ------------------ | ---------------------------------------------------------------------------------- |
-| `npm test`         | Vitest, `tests/unit` + `tests/integration`, Node environment                       |
-| `npm run test:e2e` | Playwright. Needs `npm run build` first and `npx playwright install chromium` once |
-| `npm run check`    | typecheck + lint + format check + unit tests                                       |
+| Command                    | Notes                                                                              |
+| -------------------------- | ---------------------------------------------------------------------------------- |
+| `npm test`                 | Vitest, `tests/unit` + `tests/integration`, Node environment                       |
+| `npm run test:integration` | Only the live-database tests. Need `.env.local` with Supabase keys                 |
+| `npm run test:e2e`         | Playwright. Needs `npm run build` first and `npx playwright install chromium` once |
+| `npm run check`            | typecheck + lint + format check + all Vitest tests                                 |
+
+**Integration tests and CI:** integration tests talk to the real Supabase dev project. When the Supabase settings are absent (GitHub CI today), they are **reported as skipped**, never silently passed. Giving CI its own database is an open decision (see DECISIONS.md D-011).
 
 ## Current coverage
 
-| File                      | Tests | What it proves                                                                                                                                                             |
-| ------------------------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tests/unit/env.test.ts`  | 7     | Valid env accepted; missing vars named; empty = missing; bad URL rejected; short secret rejected; **secret values never appear in errors**; public schema excludes secrets |
-| `tests/e2e/smoke.spec.ts` | 3     | Home renders an h1; `/api/health` returns ok; security headers present and `X-Powered-By` absent                                                                           |
+| File                                         | Tests | What it proves                                                                                                                                                                                                                                                                                                                                                    |
+| -------------------------------------------- | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tests/unit/env.test.ts`                     | 7     | Valid env accepted; missing vars named; empty = missing; bad URL rejected; short secret rejected; **secret values never appear in errors**; public schema excludes secrets                                                                                                                                                                                        |
+| `tests/integration/tenant-isolation.test.ts` | 15    | Against the live dev DB with the browser (publishable) key: signup creates a profile; org creator becomes owner; user A **cannot** list, read, rename or join org B, see B's members or profile; A cannot change its own `plan`; A **can** rename its own org; nobody can read `platform_admins`; signed-out visitors can't read or create orgs; cleanup verified |
+| `tests/e2e/smoke.spec.ts`                    | 3     | Home renders an h1; `/api/health` returns ok; security headers present and `X-Powered-By` absent                                                                                                                                                                                                                                                                  |
 
 ## Results log
 
-| Date       | Check            | Result                                              |
-| ---------- | ---------------- | --------------------------------------------------- |
-| 2026-12-08 | typecheck        | ✅ pass                                             |
-| 2026-12-08 | lint             | ✅ pass (0 problems)                                |
-| 2026-12-08 | format:check     | ✅ pass                                             |
-| 2026-12-08 | unit (Vitest)    | ✅ 7/7 passed                                       |
-| 2026-12-08 | build            | ✅ pass (routes: `/`, `/_not-found`, `/api/health`) |
-| 2026-12-08 | e2e (Playwright) | ✅ pass in CI (not run locally: no browser)         |
-| 2026-12-08 | CI               | ✅ pass (reported by product owner)                 |
+| Date       | Check                       | Result                                              |
+| ---------- | --------------------------- | --------------------------------------------------- |
+| 2026-12-08 | typecheck                   | ✅ pass                                             |
+| 2026-12-08 | lint                        | ✅ pass (0 problems)                                |
+| 2026-12-08 | format:check                | ✅ pass                                             |
+| 2026-12-08 | unit (Vitest)               | ✅ 7/7 passed                                       |
+| 2026-12-08 | build                       | ✅ pass (routes: `/`, `/_not-found`, `/api/health`) |
+| 2026-12-08 | e2e (Playwright)            | ✅ pass in CI (not run locally: no browser)         |
+| 2026-12-08 | CI                          | ✅ pass (reported by product owner)                 |
+| 2026-12-16 | typecheck, lint, format     | ✅ pass                                             |
+| 2026-12-16 | unit + integration (Vitest) | ✅ 22/22 (7 unit + 15 live tenant isolation)        |
+| 2026-12-16 | build                       | ✅ pass                                             |
+| 2026-12-16 | CI (M2.2)                   | ⏸ NOT RUN yet (not pushed)                          |

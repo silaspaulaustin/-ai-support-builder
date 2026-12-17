@@ -1,6 +1,6 @@
 # Project Roadmap
 
-**Last updated:** 2026-12-08
+**Last updated:** 2026-12-16
 Status labels: COMPLETED · IN PROGRESS · BLOCKED · NEEDS REVIEW · NOT STARTED
 
 ## Milestone approval process
@@ -21,6 +21,8 @@ Status labels: COMPLETED · IN PROGRESS · BLOCKED · NEEDS REVIEW · NOT STARTE
 ## Phase 2 — Foundation — IN PROGRESS
 
 M2.1 status: **COMPLETED**. Local checks pass, and the GitHub Actions CI run (including E2E) passed, as reported by the product owner.
+
+M2.2 status: **NEEDS REVIEW** (2026-12-16). Migration applied to the dev project; 15/15 live tenant-isolation tests pass locally. Pending: CI run on GitHub (integration tests are skipped in CI; no CI database yet).
 
 | Milestone             | Deliverable                                                                                                  | Done when                           |
 | --------------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------- |
