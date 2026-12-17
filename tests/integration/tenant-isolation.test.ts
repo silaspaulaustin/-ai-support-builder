@@ -30,10 +30,13 @@ const noSession = {
 const PERMISSION_DENIED = "42501";
 
 describe.skipIf(!env)("tenant isolation (live Supabase)", () => {
-  // Non-null inside this block: it only runs when env was loaded.
-  const { NEXT_PUBLIC_SUPABASE_URL: url } = env!;
-  const publishableKey = env!.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  const admin = createClient(url, env!.SUPABASE_SECRET_KEY, noSession);
+  // IMPORTANT: Vitest still runs this describe body when the suite is
+  // skipped (to list the skipped tests), so nothing here may touch `env`.
+  // Everything that needs the keys is set up in beforeAll, which is not run
+  // for a skipped suite.
+  let url: string;
+  let publishableKey: string;
+  let admin: SupabaseClient;
 
   const runId = randomUUID().slice(0, 8);
   const password = `T3st-${randomUUID()}`;
@@ -75,6 +78,11 @@ describe.skipIf(!env)("tenant isolation (live Supabase)", () => {
   }
 
   beforeAll(async () => {
+    if (!env) throw new Error("Unreachable: suite is skipped without env");
+    url = env.NEXT_PUBLIC_SUPABASE_URL;
+    publishableKey = env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+    admin = createClient(url, env.SUPABASE_SECRET_KEY, noSession);
+
     ({ client: clientA, userId: userA } = await createSignedInUser("a"));
     ({ client: clientB, userId: userB } = await createSignedInUser("b"));
     orgA = await createOrg(clientA, `Isolation Org A ${runId}`);
