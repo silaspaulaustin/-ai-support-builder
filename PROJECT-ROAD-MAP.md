@@ -22,7 +22,7 @@ Status labels: COMPLETED · IN PROGRESS · BLOCKED · NEEDS REVIEW · NOT STARTE
 
 M2.1 status: **COMPLETED**. Local checks pass, and the GitHub Actions CI run (including E2E) passed, as reported by the product owner.
 
-M2.2 status: **NEEDS REVIEW** (2026-12-16). Migration applied to the dev project; 15/15 live tenant-isolation tests pass locally. Pending: CI run on GitHub (integration tests are skipped in CI; no CI database yet).
+M2.2 status: **COMPLETED** (2026-12-17). Migration applied to the dev project; 15/15 live tenant-isolation tests pass locally; GitHub CI green (reported by product owner; integration tests skipped there until CI has a database, see D-011).
 
 | Milestone             | Deliverable                                                                                                  | Done when                           |
 | --------------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------- |

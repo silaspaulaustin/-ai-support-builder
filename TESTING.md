@@ -40,16 +40,17 @@
 
 ## Results log
 
-| Date       | Check                       | Result                                              |
-| ---------- | --------------------------- | --------------------------------------------------- |
-| 2026-12-08 | typecheck                   | ✅ pass                                             |
-| 2026-12-08 | lint                        | ✅ pass (0 problems)                                |
-| 2026-12-08 | format:check                | ✅ pass                                             |
-| 2026-12-08 | unit (Vitest)               | ✅ 7/7 passed                                       |
-| 2026-12-08 | build                       | ✅ pass (routes: `/`, `/_not-found`, `/api/health`) |
-| 2026-12-08 | e2e (Playwright)            | ✅ pass in CI (not run locally: no browser)         |
-| 2026-12-08 | CI                          | ✅ pass (reported by product owner)                 |
-| 2026-12-16 | typecheck, lint, format     | ✅ pass                                             |
-| 2026-12-16 | unit + integration (Vitest) | ✅ 22/22 (7 unit + 15 live tenant isolation)        |
-| 2026-12-16 | build                       | ✅ pass                                             |
-| 2026-12-16 | CI (M2.2)                   | ⏸ NOT RUN yet (not pushed)                          |
+| Date       | Check                       | Result                                                         |
+| ---------- | --------------------------- | -------------------------------------------------------------- |
+| 2026-12-08 | typecheck                   | ✅ pass                                                        |
+| 2026-12-08 | lint                        | ✅ pass (0 problems)                                           |
+| 2026-12-08 | format:check                | ✅ pass                                                        |
+| 2026-12-08 | unit (Vitest)               | ✅ 7/7 passed                                                  |
+| 2026-12-08 | build                       | ✅ pass (routes: `/`, `/_not-found`, `/api/health`)            |
+| 2026-12-08 | e2e (Playwright)            | ✅ pass in CI (not run locally: no browser)                    |
+| 2026-12-08 | CI                          | ✅ pass (reported by product owner)                            |
+| 2026-12-16 | typecheck, lint, format     | ✅ pass                                                        |
+| 2026-12-16 | unit + integration (Vitest) | ✅ 22/22 (7 unit + 15 live tenant isolation)                   |
+| 2026-12-16 | build                       | ✅ pass                                                        |
+| 2026-12-17 | CI (M2.2, first push)       | ❌ fail: skipped suite read null env (fixed)                   |
+| 2026-12-17 | CI (M2.2, after fix)        | ✅ pass (integration suite skipped; reported by product owner) |

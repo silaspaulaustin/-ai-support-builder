@@ -35,3 +35,4 @@ All Phase 1 recommendations approved (A1–A8). Exception: in practice the proje
 - Tenant-isolation test: 15/15 pass against the live dev DB on first run. Hardened the test cleanup to fail loudly and verify nothing is left behind; re-run 15/15.
 - Full check: typecheck ✅, lint ✅, format ✅, Vitest 22/22 ✅, build ✅.
 - **CI failure after push (2026-12-17):** GitHub Actions reported failure. Reproduced locally by blanking `NEXT_PUBLIC_SUPABASE_URL`: `TypeError: Cannot destructure property 'NEXT_PUBLIC_SUPABASE_URL' of 'env' as it is null`. Cause (my bug): Vitest runs a skipped `describe` body to collect tests, and the body read `env`. Fix: all key-dependent setup moved into `beforeAll`. Verified both modes: without keys 15 skipped / run succeeds; with keys 22/22 pass.
+- Fix pushed; GitHub CI green (reported by product owner). M2.2 marked COMPLETED.
