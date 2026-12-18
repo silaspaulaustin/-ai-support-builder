@@ -4,7 +4,7 @@ A multi-tenant SaaS that lets small businesses turn their website and documents 
 
 ## Current status
 
-**Phase 2 — Foundation: COMPLETED. Phase 3 — M3.1 Authentication: COMPLETED. M3.2 Business setup: NEEDS REVIEW.** Working: sign up with email verification, log in/out, password reset, business setup (name, industry, website), protected dashboard showing your business. Not yet: agents, knowledge, chat (shown on the dashboard as "Coming next"). A component preview is at `/design-system` (not in production). The plan is in [PHASE-1-DISCOVERY-REPORT.md](PHASE-1-DISCOVERY-REPORT.md).
+**Phase 2 — Foundation: COMPLETED. Phase 3 — M3.1 Authentication: COMPLETED. M3.2 Business setup: COMPLETED.** Working: sign up with email verification, log in/out, password reset, business setup (name, industry, website), protected dashboard showing your business. Not yet: agents, knowledge, chat (shown on the dashboard as "Coming next"). A component preview is at `/design-system` (not in production). The plan is in [PHASE-1-DISCOVERY-REPORT.md](PHASE-1-DISCOVERY-REPORT.md).
 
 ## Stack
 

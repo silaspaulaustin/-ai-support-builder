@@ -80,3 +80,4 @@ All Phase 1 recommendations approved (A1–A8). Exception: in practice the proje
 - `/onboarding` added to the proxy's protected paths.
 - Tests: 30 unit (validation, URL normalisation), 3 component (Select), 8 live integration (the exact onboarding queries as real users: create, finish, outsider update changes 0 rows, CHECK constraints, soft delete). E2E: new-user setup flow (field errors, details shown, reload, setup not repeatable, axe), signed-out redirect; CI email journey now includes the setup step.
 - Local: Vitest 154/154, build ✅ (`/onboarding` partial prerender), E2E 44 passed / 2 skipped (journey: CI only).
+- **M3.2 COMPLETED.** CI green on first run (44dc6de). Product owner completed setup on the hosted project and saw their business on the dashboard.
