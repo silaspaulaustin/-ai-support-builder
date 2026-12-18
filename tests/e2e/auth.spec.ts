@@ -22,9 +22,29 @@ async function axeViolations(page: Page): Promise<string[]> {
   });
 }
 
+// Required fields render "Label *" (the asterisk is aria-hidden but still
+// part of the label's text), so match the label's start, not the exact text.
+// "Confirm new password" doesn't start with "New", so this stays unique.
+const newPasswordField = (page: Page) => page.getByLabel(/^New password/);
+const confirmPasswordField = (page: Page) =>
+  page.getByLabel(/^Confirm new password/);
+
 // ---------------------------------------------------------------------------
 // Safe anywhere: these never cause Supabase to send an email.
 // ---------------------------------------------------------------------------
+
+test("reset page refuses to change a password without a valid reset link", async ({
+  page,
+}) => {
+  await page.goto("/reset-password");
+  await newPasswordField(page).fill("brand new password 1");
+  await confirmPasswordField(page).fill("brand new password 1");
+  await page.getByRole("button", { name: "Update password" }).click();
+  await expect(page.locator("form").getByRole("alert")).toContainText(
+    "Your reset link has expired or was opened in a different browser",
+  );
+  await expect(page).toHaveURL(/\/reset-password$/);
+});
 
 test("signed-out visitors are sent from the dashboard to login", async ({
   page,
@@ -230,8 +250,8 @@ test.describe("email journey (test inbox)", () => {
     await expect(page).toHaveURL(/\/check-email$/);
     await page.goto(await emailLink(email, /reset/i));
     await expect(page).toHaveURL(/\/reset-password$/);
-    await page.getByLabel("New password", { exact: true }).fill(newPassword);
-    await page.getByLabel("Confirm new password").fill(newPassword);
+    await newPasswordField(page).fill(newPassword);
+    await confirmPasswordField(page).fill(newPassword);
     await page.getByRole("button", { name: "Update password" }).click();
     await expect(page).toHaveURL(/\/dashboard$/);
     await page.getByRole("button", { name: "Sign out" }).click();
