@@ -1,5 +1,6 @@
 import "server-only";
 
+import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 
@@ -22,6 +23,11 @@ export type CurrentUser = {
  * raw token or claims.
  */
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
+  // Supabase reads the clock (Date.now()) to check token expiry. With
+  // Partial Prefetching, cookies can resolve during a prerender, and a clock
+  // read there is an error. `io()` marks everything after it as per-request
+  // only (Next.js docs: io → "Synchronous IO after request data").
+  await io();
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.auth.getClaims();
   if (error || !data?.claims?.sub) return null;

@@ -1,7 +1,13 @@
 import { randomUUID } from "node:crypto";
+import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { expect, test, type Page } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
+
+// Locally, Supabase settings come from .env.local; in CI they are exported
+// by the workflow (temporary Supabase).
+if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 
 const axePath = resolve("node_modules/axe-core/axe.min.js");
 
@@ -73,6 +79,61 @@ for (const path of ["/signup", "/login", "/forgot-password", "/check-email"]) {
     expect(await axeViolations(page)).toEqual([]);
   });
 }
+
+// ---------------------------------------------------------------------------
+// Signed-in dashboard. The user is created already-confirmed through the
+// admin API, so NO email is sent: safe against the hosted dev project too.
+// Added after a manual test found a dashboard-only bug no test reached.
+// ---------------------------------------------------------------------------
+
+test.describe("signed-in dashboard", () => {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const secret = process.env.SUPABASE_SECRET_KEY;
+  test.skip(!url || !secret, "Needs Supabase settings (.env.local or CI).");
+
+  test("log in → dashboard shows the user → sign out", async ({ page }) => {
+    const admin = createClient(url!, secret!, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const email = `e2e-dash-${randomUUID().slice(0, 8)}@example.com`;
+    const password = `pw-${randomUUID()}`;
+    const created = await admin.auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+    });
+    if (created.error) throw created.error;
+
+    // Fail on any server or browser error, not only on assertions.
+    const pageErrors: string[] = [];
+    page.on("pageerror", (e) => pageErrors.push(e.message));
+
+    try {
+      await page.goto("/login");
+      await page.getByLabel("Email").fill(email);
+      await page.getByLabel("Password").fill(password);
+      await page.getByRole("button", { name: "Log in" }).click();
+
+      await expect(page).toHaveURL(/\/dashboard$/);
+      await expect(
+        page.getByRole("heading", { level: 1, name: "Overview" }),
+      ).toBeVisible();
+      await expect(page.getByTestId("signed-in-as")).toHaveText(email);
+      expect(await axeViolations(page)).toEqual([]);
+
+      // Reload: the session survives and the page still renders.
+      await page.reload();
+      await expect(page.getByTestId("signed-in-as")).toHaveText(email);
+
+      await page.getByRole("button", { name: "Sign out" }).click();
+      await expect(page).toHaveURL(/\/login\?signedOut=1$/);
+      expect(pageErrors).toEqual([]);
+    } finally {
+      const { error } = await admin.auth.admin.deleteUser(created.data.user.id);
+      if (error) throw error;
+    }
+  });
+});
 
 // ---------------------------------------------------------------------------
 // Full email journey. Needs the temporary Supabase + Mailpit test inbox that
