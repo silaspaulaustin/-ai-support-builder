@@ -22,12 +22,23 @@ async function axeViolations(page: Page): Promise<string[]> {
   });
 }
 
+// Next.js 16 keeps recently visited pages mounted but HIDDEN (React
+// <Activity>) after client-side navigation, so earlier pages' fields are
+// still in the DOM. Users only see the visible page; tests must too.
+// (getByRole already ignores hidden elements; label/test-id lookups don't.)
+const byLabel = (page: Page, label: string | RegExp) =>
+  page.getByLabel(label).filter({ visible: true });
+const byTestId = (page: Page, id: string) =>
+  page.getByTestId(id).filter({ visible: true });
+const visibleForm = (page: Page) =>
+  page.locator("form").filter({ visible: true });
+
 // Required fields render "Label *" (the asterisk is aria-hidden but still
 // part of the label's text), so match the label's start, not the exact text.
 // "Confirm new password" doesn't start with "New", so this stays unique.
-const newPasswordField = (page: Page) => page.getByLabel(/^New password/);
+const newPasswordField = (page: Page) => byLabel(page, /^New password/);
 const confirmPasswordField = (page: Page) =>
-  page.getByLabel(/^Confirm new password/);
+  byLabel(page, /^Confirm new password/);
 
 // ---------------------------------------------------------------------------
 // Safe anywhere: these never cause Supabase to send an email.
@@ -40,10 +51,20 @@ test("reset page refuses to change a password without a valid reset link", async
   await newPasswordField(page).fill("brand new password 1");
   await confirmPasswordField(page).fill("brand new password 1");
   await page.getByRole("button", { name: "Update password" }).click();
-  await expect(page.locator("form").getByRole("alert")).toContainText(
+  await expect(visibleForm(page).getByRole("alert")).toContainText(
     "Your reset link has expired or was opened in a different browser",
   );
   await expect(page).toHaveURL(/\/reset-password$/);
+
+  // Navigate client-side (links, no reload) to /login. Next.js keeps the
+  // reset page mounted but hidden, so its password fields stay in the DOM.
+  await page.getByRole("link", { name: "Request a new link" }).click();
+  await expect(page).toHaveURL(/\/forgot-password$/);
+  await page.getByRole("link", { name: "Back to log in" }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  // Regression check (CI failure 2026-12-17): only the visible login field.
+  await expect(byLabel(page, "Password")).toHaveCount(1);
+  await byLabel(page, "Password").fill("x");
 });
 
 test("signed-out visitors are sent from the dashboard to login", async ({
@@ -58,16 +79,16 @@ test("signed-out visitors are sent from the dashboard to login", async ({
 
 test("sign-up shows field errors for invalid input", async ({ page }) => {
   await page.goto("/signup");
-  await page.getByLabel("Work email").fill("not-an-email");
-  await page.getByLabel("Password").fill("short");
+  await byLabel(page, "Work email").fill("not-an-email");
+  await byLabel(page, "Password").fill("short");
   await page.getByRole("button", { name: "Create account" }).click();
 
   await expect(page.getByText("Enter your name.")).toBeVisible();
   await expect(page.getByText("Enter a valid email address.")).toBeVisible();
   await expect(page.getByText("Use at least 8 characters.")).toBeVisible();
   // The typed email is kept; the password is never sent back to the page.
-  await expect(page.getByLabel("Work email")).toHaveValue("not-an-email");
-  await expect(page.getByLabel("Password")).toHaveValue("");
+  await expect(byLabel(page, "Work email")).toHaveValue("not-an-email");
+  await expect(byLabel(page, "Password")).toHaveValue("");
 });
 
 test("login with unknown credentials shows a generic error", async ({
@@ -77,9 +98,9 @@ test("login with unknown credentials shows a generic error", async ({
   await page
     .getByLabel("Email")
     .fill(`nobody-${randomUUID().slice(0, 8)}@example.com`);
-  await page.getByLabel("Password").fill("definitely-wrong-password");
+  await byLabel(page, "Password").fill("definitely-wrong-password");
   await page.getByRole("button", { name: "Log in" }).click();
-  await expect(page.locator("form").getByRole("alert")).toHaveText(
+  await expect(visibleForm(page).getByRole("alert")).toHaveText(
     "Incorrect email or password.",
   );
 });
@@ -87,7 +108,7 @@ test("login with unknown credentials shows a generic error", async ({
 test("an invalid email link explains what to do", async ({ page }) => {
   await page.goto("/auth/confirm?code=not-a-real-code&next=%2Fdashboard");
   await expect(page).toHaveURL(/\/login\?error=confirm_link$/);
-  await expect(page.locator("form").getByRole("alert")).toContainText(
+  await expect(visibleForm(page).getByRole("alert")).toContainText(
     "couldn't sign you in from that link",
   );
 });
@@ -130,20 +151,20 @@ test.describe("signed-in dashboard", () => {
 
     try {
       await page.goto("/login");
-      await page.getByLabel("Email").fill(email);
-      await page.getByLabel("Password").fill(password);
+      await byLabel(page, "Email").fill(email);
+      await byLabel(page, "Password").fill(password);
       await page.getByRole("button", { name: "Log in" }).click();
 
       await expect(page).toHaveURL(/\/dashboard$/);
       await expect(
         page.getByRole("heading", { level: 1, name: "Overview" }),
       ).toBeVisible();
-      await expect(page.getByTestId("signed-in-as")).toHaveText(email);
+      await expect(byTestId(page, "signed-in-as")).toHaveText(email);
       expect(await axeViolations(page)).toEqual([]);
 
       // Reload: the session survives and the page still renders.
       await page.reload();
-      await expect(page.getByTestId("signed-in-as")).toHaveText(email);
+      await expect(byTestId(page, "signed-in-as")).toHaveText(email);
 
       await page.getByRole("button", { name: "Sign out" }).click();
       await expect(page).toHaveURL(/\/login\?signedOut=1$/);
@@ -202,25 +223,25 @@ test.describe("email journey (test inbox)", () => {
 
     // Sign up.
     await page.goto("/signup");
-    await page.getByLabel("Your name").fill("E2E Tester");
-    await page.getByLabel("Work email").fill(email);
-    await page.getByLabel("Password").fill(password);
+    await byLabel(page, "Your name").fill("E2E Tester");
+    await byLabel(page, "Work email").fill(email);
+    await byLabel(page, "Password").fill(password);
     await page.getByRole("button", { name: "Create account" }).click();
     await expect(page).toHaveURL(/\/check-email$/);
 
     // Can't log in before confirming.
     await page.goto("/login");
-    await page.getByLabel("Email").fill(email);
-    await page.getByLabel("Password").fill(password);
+    await byLabel(page, "Email").fill(email);
+    await byLabel(page, "Password").fill(password);
     await page.getByRole("button", { name: "Log in" }).click();
-    await expect(page.locator("form").getByRole("alert")).toContainText(
+    await expect(visibleForm(page).getByRole("alert")).toContainText(
       "Please confirm your email first",
     );
 
     // Confirm via the emailed link → signed in on the dashboard.
     await page.goto(await emailLink(email, /confirm/i));
     await expect(page).toHaveURL(/\/dashboard$/);
-    await expect(page.getByTestId("signed-in-as")).toHaveText(email);
+    await expect(byTestId(page, "signed-in-as")).toHaveText(email);
 
     // Signed-in users skip the login page.
     await page.goto("/login");
@@ -229,15 +250,15 @@ test.describe("email journey (test inbox)", () => {
     // Sign out.
     await page.getByRole("button", { name: "Sign out" }).click();
     await expect(page).toHaveURL(/\/login\?signedOut=1$/);
-    await expect(page.locator("form").getByRole("status")).toHaveText(
+    await expect(visibleForm(page).getByRole("status")).toHaveText(
       "You've been signed out.",
     );
 
     // Protected page is closed again; login returns to it.
     await page.goto("/dashboard");
     await expect(page).toHaveURL(/\/login\?next=%2Fdashboard$/);
-    await page.getByLabel("Email").fill(email);
-    await page.getByLabel("Password").fill(password);
+    await byLabel(page, "Email").fill(email);
+    await byLabel(page, "Password").fill(password);
     await page.getByRole("button", { name: "Log in" }).click();
     await expect(page).toHaveURL(/\/dashboard$/);
     await page.getByRole("button", { name: "Sign out" }).click();
@@ -245,7 +266,7 @@ test.describe("email journey (test inbox)", () => {
 
     // Password reset.
     await page.goto("/forgot-password");
-    await page.getByLabel("Email").fill(email);
+    await byLabel(page, "Email").fill(email);
     await page.getByRole("button", { name: "Send reset link" }).click();
     await expect(page).toHaveURL(/\/check-email$/);
     await page.goto(await emailLink(email, /reset/i));
@@ -258,13 +279,13 @@ test.describe("email journey (test inbox)", () => {
     await expect(page).toHaveURL(/\/login/);
 
     // Old password no longer works; new one does.
-    await page.getByLabel("Email").fill(email);
-    await page.getByLabel("Password").fill(password);
+    await byLabel(page, "Email").fill(email);
+    await byLabel(page, "Password").fill(password);
     await page.getByRole("button", { name: "Log in" }).click();
-    await expect(page.locator("form").getByRole("alert")).toHaveText(
+    await expect(visibleForm(page).getByRole("alert")).toHaveText(
       "Incorrect email or password.",
     );
-    await page.getByLabel("Password").fill(newPassword);
+    await byLabel(page, "Password").fill(newPassword);
     await page.getByRole("button", { name: "Log in" }).click();
     await expect(page).toHaveURL(/\/dashboard$/);
   });
