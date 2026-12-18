@@ -40,6 +40,15 @@ Security headers (CSP, `frame-ancestors` on the dashboard, `X-Content-Type-Optio
 - **Limitation:** the default ("PKCE") email links must be opened in the same browser that requested them. Opening elsewhere shows a clear message; switching to `token_hash` email templates removes the limitation (planned with the custom email provider decision).
 - **Before launch:** custom SMTP provider (Supabase's built-in sender is rate-limited and for development only), production Site URL and redirect allowlist, consider CAPTCHA on sign-up.
 
+## Business setup (built in M3.2)
+
+- **Creating a business** goes only through the `create_organization()` database function, which makes the caller its owner in the same transaction (no business without an owner; 10-per-account abuse cap).
+- **Finishing setup** is an UPDATE allowed only for owners/admins, limited to specific columns (`plan` and `deleted_at` stay server-only). The action requires exactly 1 updated row, so a permission block can't be mistaken for success. Proven by live integration tests (an outsider's update changes 0 rows).
+- **Input validation** on the server (Zod), mirrored by database CHECK constraints (industry list, name length, URL length).
+- **Website URLs:** format only for now (http/https, real domain, no credentials, no IP addresses). Displayed with `rel="noopener noreferrer nofollow"`. **SSRF protection (blocking private/internal addresses) is required before M3.4 fetches pages from it.**
+- **Errors:** a database error while loading the business fails closed (error page), never treated as "no business yet".
+- **Logs** record database error codes only, never what the user typed.
+
 ## Data handling
 
 - Retention defaults are **pending a product decision** (report Q3).

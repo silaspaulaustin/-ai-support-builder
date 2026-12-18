@@ -6,7 +6,7 @@ import { getPublicEnv } from "@/lib/env/public";
 import type { Database } from "./database.types";
 
 /** Pages that require a signed-in user. */
-const PROTECTED_PREFIXES = ["/dashboard"];
+const PROTECTED_PREFIXES = ["/dashboard", "/onboarding"];
 /** Pages that make no sense when already signed in. */
 const SIGNED_OUT_ONLY = ["/login", "/signup"];
 

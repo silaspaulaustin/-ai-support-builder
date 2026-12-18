@@ -1,10 +1,39 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
-import { EmptyState } from "@/components/ui/empty-state";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { requireUser } from "@/lib/auth/session";
+import { requireOrganization } from "@/lib/org/current";
+import { industryLabel } from "@/lib/org/validation";
 
 export const metadata: Metadata = { title: "Overview" };
+
+/**
+ * Upcoming setup steps. These are NOT working features yet: each card is
+ * labelled "Coming next" and has no link until its milestone ships.
+ */
+const NEXT_STEPS = [
+  {
+    title: "Create your AI agent",
+    description:
+      "Choose a template for your industry and set your agent's tone and rules.",
+  },
+  {
+    title: "Add your knowledge",
+    description:
+      "Upload documents, FAQs or your website so the agent answers from your facts.",
+  },
+  {
+    title: "Add the chat widget to your site",
+    description: "Paste one line of code to put your agent on your website.",
+  },
+];
 
 export default function DashboardPage() {
   return (
@@ -17,15 +46,41 @@ export default function DashboardPage() {
           <SignedInAs />
         </Suspense>
       </div>
-      <EmptyState
-        title="Set up your business"
-        description="Next you'll add your business details, then create your first AI support agent. This step arrives in the next update."
-      />
+
+      <Suspense fallback={<BusinessSkeleton />}>
+        <BusinessDetails />
+      </Suspense>
+
+      <section aria-labelledby="next-steps" className="flex flex-col gap-4">
+        <h2 id="next-steps" className="text-lg font-semibold">
+          Next steps
+        </h2>
+        <ol className="grid gap-4 sm:grid-cols-3">
+          {NEXT_STEPS.map((step, index) => (
+            <li key={step.title}>
+              <Card className="h-full">
+                <CardHeader>
+                  <span className="w-fit rounded-full bg-secondary px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                    Coming next
+                  </span>
+                  <CardTitle as="h3" className="text-base">
+                    <span className="sr-only">Step {index + 1}: </span>
+                    {step.title}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <CardDescription>{step.description}</CardDescription>
+                </CardContent>
+              </Card>
+            </li>
+          ))}
+        </ol>
+      </section>
     </div>
   );
 }
 
-/** Authoritative auth check for this page (redirects if signed out). */
+/** Auth check for this page (redirects if signed out). */
 async function SignedInAs() {
   const user = await requireUser();
   return (
@@ -35,5 +90,57 @@ async function SignedInAs() {
         {user.email}
       </span>
     </p>
+  );
+}
+
+/** Sends users who haven't set up their business to /onboarding. */
+async function BusinessDetails() {
+  const org = await requireOrganization();
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>
+          <span data-testid="business-name">{org.name}</span>
+        </CardTitle>
+        <CardDescription>Your business</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <dl className="grid gap-4 text-sm sm:grid-cols-2">
+          <div className="flex flex-col gap-1">
+            <dt className="text-muted-foreground">Industry</dt>
+            <dd className="font-medium" data-testid="business-industry">
+              {industryLabel(org.industry) ?? "Not set"}
+            </dd>
+          </div>
+          <div className="flex min-w-0 flex-col gap-1">
+            <dt className="text-muted-foreground">Website</dt>
+            <dd className="truncate font-medium" data-testid="business-website">
+              {org.websiteUrl ? (
+                <a
+                  href={org.websiteUrl}
+                  target="_blank"
+                  rel="noopener noreferrer nofollow"
+                  className="text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                >
+                  {org.websiteUrl}
+                  <span className="sr-only"> (opens in a new tab)</span>
+                </a>
+              ) : (
+                "Not added"
+              )}
+            </dd>
+          </div>
+        </dl>
+      </CardContent>
+    </Card>
+  );
+}
+
+function BusinessSkeleton() {
+  return (
+    <div
+      aria-hidden="true"
+      className="h-40 rounded-lg border border-border bg-surface shadow-card"
+    />
   );
 }

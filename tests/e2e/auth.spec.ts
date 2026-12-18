@@ -77,6 +77,23 @@ test("signed-out visitors are sent from the dashboard to login", async ({
   ).toBeVisible();
 });
 
+test("signed-out visitors are sent from business setup to login", async ({
+  page,
+}) => {
+  await page.goto("/onboarding");
+  await expect(page).toHaveURL(/\/login\?next=%2Fonboarding$/);
+});
+
+/** Fills and submits the business setup form. */
+async function completeOnboarding(page: Page, businessName: string) {
+  await expect(page).toHaveURL(/\/onboarding$/);
+  await byLabel(page, /^Business name/).fill(businessName);
+  await byLabel(page, /^Industry/).selectOption("home_services");
+  await byLabel(page, /^Website/).fill("example.com");
+  await page.getByRole("button", { name: "Continue to dashboard" }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+}
+
 test("sign-up shows field errors for invalid input", async ({ page }) => {
   await page.goto("/signup");
   await byLabel(page, "Work email").fill("not-an-email");
@@ -132,7 +149,9 @@ test.describe("signed-in dashboard", () => {
   const secret = process.env.SUPABASE_SECRET_KEY;
   test.skip(!url || !secret, "Needs Supabase settings (.env.local or CI).");
 
-  test("log in → dashboard shows the user → sign out", async ({ page }) => {
+  test("new user: log in → set up business → dashboard → sign out", async ({
+    page,
+  }) => {
     const admin = createClient(url!, secret!, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
@@ -155,22 +174,70 @@ test.describe("signed-in dashboard", () => {
       await byLabel(page, "Password").fill(password);
       await page.getByRole("button", { name: "Log in" }).click();
 
-      await expect(page).toHaveURL(/\/dashboard$/);
+      // No business yet → the dashboard sends the user to setup.
+      await expect(page).toHaveURL(/\/onboarding$/);
+      await expect(
+        page.getByRole("heading", { level: 1, name: "Set up your business" }),
+      ).toBeVisible();
+      await expect(byLabel(page, /^Business name/)).toBeVisible();
+      expect(await axeViolations(page)).toEqual([]);
+
+      // Empty submit → a message next to each required field.
+      await page.getByRole("button", { name: "Continue to dashboard" }).click();
+      await expect(
+        page.getByText("Enter your business name.", { exact: true }),
+      ).toBeVisible();
+      await expect(
+        page.getByText("Choose your industry.", { exact: true }),
+      ).toBeVisible();
+      await expect(page).toHaveURL(/\/onboarding$/);
+
+      const businessName = `E2E Plumbing ${randomUUID().slice(0, 6)}`;
+      await completeOnboarding(page, businessName);
+
       await expect(
         page.getByRole("heading", { level: 1, name: "Overview" }),
       ).toBeVisible();
       await expect(byTestId(page, "signed-in-as")).toHaveText(email);
+      await expect(byTestId(page, "business-name")).toHaveText(businessName);
+      await expect(byTestId(page, "business-industry")).toHaveText(
+        /^Home services/,
+      );
+      await expect(byTestId(page, "business-website")).toContainText(
+        "https://example.com/",
+      );
+      await expect(page.getByText("Coming next").first()).toBeVisible();
       expect(await axeViolations(page)).toEqual([]);
 
       // Reload: the session survives and the page still renders.
       await page.reload();
-      await expect(byTestId(page, "signed-in-as")).toHaveText(email);
+      await expect(byTestId(page, "business-name")).toHaveText(businessName);
+
+      // Setup can't be repeated once done.
+      await page.goto("/onboarding");
+      await expect(page).toHaveURL(/\/dashboard$/);
 
       await page.getByRole("button", { name: "Sign out" }).click();
       await expect(page).toHaveURL(/\/login\?signedOut=1$/);
       expect(pageErrors).toEqual([]);
     } finally {
-      const { error } = await admin.auth.admin.deleteUser(created.data.user.id);
+      // Delete the test business first: deleting the user removes the
+      // membership but would leave the business behind.
+      const userId = created.data.user.id;
+      const memberships = await admin
+        .from("memberships")
+        .select("org_id")
+        .eq("user_id", userId);
+      if (memberships.error) throw memberships.error;
+      const orgIds = memberships.data.map((m) => m.org_id as string);
+      if (orgIds.length > 0) {
+        const { error } = await admin
+          .from("organizations")
+          .delete()
+          .in("id", orgIds);
+        if (error) throw error;
+      }
+      const { error } = await admin.auth.admin.deleteUser(userId);
       if (error) throw error;
     }
   });
@@ -238,9 +305,9 @@ test.describe("email journey (test inbox)", () => {
       "Please confirm your email first",
     );
 
-    // Confirm via the emailed link → signed in on the dashboard.
+    // Confirm via the emailed link → signed in → business setup → dashboard.
     await page.goto(await emailLink(email, /confirm/i));
-    await expect(page).toHaveURL(/\/dashboard$/);
+    await completeOnboarding(page, "E2E Journey Co");
     await expect(byTestId(page, "signed-in-as")).toHaveText(email);
 
     // Signed-in users skip the login page.

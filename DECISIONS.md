@@ -88,3 +88,13 @@ All Phase 1 decisions D-001 to D-007 were approved on 2026-12-08.
 - **Signed-in area** lives at `/dashboard`; the sidebar only lists pages that exist.
 - **Testing:** the full email journey runs only in CI against the temporary Supabase and its Mailpit inbox, never against the hosted project (fake addresses would bounce and can get a project's email sending restricted).
 - **Deferred decision:** a production email provider (custom SMTP) before real customers; flagged in SECURITY.md.
+
+## D-015 · 2026-12-17 · APPROVED (M3.2: options 1a, 2a) — Business setup (onboarding)
+
+- **Industries:** the form offers all six the database allows (home services, e-commerce, restaurant, salon/spa, hotel, other). Agent templates still ship first for home services and e-commerce only (Phase 1, A1).
+- **One business per account in the app** for the MVP. The database already allows up to 10 owned businesses; the app uses the oldest membership. A business switcher arrives with team features (Phase 4).
+- **No database changes:** setup uses the existing `create_organization()` function (creates the business + owner membership atomically), then an owner-only UPDATE of the allowed columns (`website_url`, `timezone`, `onboarding_completed_at`). The action checks that exactly 1 row was updated, so a permission block can't pass silently.
+- **Retry-safe:** if a previous attempt created the business but failed before finishing, the next attempt finishes that business instead of creating a second one.
+- **Where the "setup finished?" check lives:** in the pages (`requireOrganization()` on the dashboard; the setup page sends finished users to the dashboard), not in the proxy, so the proxy doesn't make a database query on every request (Next.js guidance: the proxy only does fast, optimistic checks).
+- **Website address:** only the format is checked now (http/https, real domain, no embedded passwords, no IP addresses). **Before M3.4 fetches pages from it, that code must also block private/internal network addresses (SSRF).**
+- **Time zone:** detected by the browser, validated on the server, falls back to UTC.

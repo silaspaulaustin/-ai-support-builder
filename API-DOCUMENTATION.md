@@ -1,6 +1,6 @@
 # API Documentation
 
-**Status:** Authentication built (M3.1); widget and job endpoints still PROPOSED.
+**Status:** Authentication (M3.1) and business setup (M3.2) built; widget and job endpoints still PROPOSED.
 **Last updated:** 2026-12-17
 
 ## Built: authentication (M3.1)
@@ -16,7 +16,15 @@
 
 Code: `src/lib/auth/actions.ts`, `src/app/auth/confirm/route.ts`. Server Actions return `{ error?, fieldErrors?, values? }` to the form (never the password) instead of the JSON error shape below, which is for HTTP APIs.
 
-Protected pages: `/dashboard/**` (proxy redirect + `requireUser()` per page).
+Protected pages: `/dashboard/**` and `/onboarding` (proxy redirect + `requireUser()` per page).
+
+## Built: business setup (M3.2)
+
+| Surface                    | Type          | Input (validated with Zod)                                                                                                | Result                                                                                                                                                  |
+| -------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `completeOnboardingAction` | Server Action | `name` (1–120), `industry` (one of 6), `websiteUrl` (optional; normalised to https), `timezone` (IANA; falls back to UTC) | Creates the business via `create_organization()` (or finishes a half-created one), sets details + `onboarding_completed_at`, redirects to `/dashboard`. |
+
+Code: `src/lib/org/actions.ts`, `src/lib/org/current.ts`. Routing: `/dashboard` → `/onboarding` until setup is finished; `/onboarding` → `/dashboard` afterwards.
 
 ## Boundaries
 

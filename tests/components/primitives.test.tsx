@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -108,6 +109,55 @@ describe("Input", () => {
         <Input label="Website" hint="Hint" />
         <Input label="Email" error="Enter an email." required />
         <Input label="Plan" disabled defaultValue="Starter" />
+      </form>,
+    );
+    expect(await axeViolations(container)).toEqual([]);
+  });
+});
+
+describe("Select", () => {
+  const options = (
+    <>
+      <option value="" disabled>
+        Choose one
+      </option>
+      <option value="a">Alpha</option>
+      <option value="b">Beta</option>
+    </>
+  );
+
+  it("is labelled, required and selectable", async () => {
+    render(
+      <Select label="Industry" required defaultValue="">
+        {options}
+      </Select>,
+    );
+    const select = screen.getByRole("combobox", { name: "Industry" });
+    expect(select).toBeRequired();
+    await userEvent.selectOptions(select, "b");
+    expect(select).toHaveValue("b");
+  });
+
+  it("marks errors invalid and announces them", () => {
+    render(
+      <Select label="Industry" error="Choose your industry." defaultValue="">
+        {options}
+      </Select>,
+    );
+    const select = screen.getByRole("combobox", { name: "Industry" });
+    expect(select).toHaveAttribute("aria-invalid", "true");
+    expect(select).toHaveAccessibleDescription("Choose your industry.");
+  });
+
+  it("has no axe violations", async () => {
+    const { container } = render(
+      <form>
+        <Select label="Industry" hint="Pick the closest." defaultValue="">
+          {options}
+        </Select>
+        <Select label="Plan" error="Required." required defaultValue="a">
+          {options}
+        </Select>
       </form>,
     );
     expect(await axeViolations(container)).toEqual([]);
