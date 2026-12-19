@@ -1,11 +1,12 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 
 import { FormAlert } from "@/components/auth/form-alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { useFormAction } from "@/lib/forms/use-form-action";
 import { completeOnboardingAction } from "@/lib/org/actions";
 import {
   initialOnboardingFormState,
@@ -24,7 +25,7 @@ export function OnboardingForm({
   /** Prefill from a business left half-created by an earlier attempt. */
   defaults?: { name?: string; industry?: string };
 }) {
-  const [state, action, pending] = useActionState(
+  const { state, formProps, pending } = useFormAction(
     completeOnboardingAction,
     initialOnboardingFormState,
   );
@@ -43,7 +44,7 @@ export function OnboardingForm({
     state.values ?? defaults ?? {};
 
   return (
-    <form action={action} noValidate className="flex flex-col gap-4">
+    <form {...formProps} className="flex flex-col gap-4">
       {state.error && <FormAlert tone="error">{state.error}</FormAlert>}
       <input ref={timezoneRef} type="hidden" name="timezone" defaultValue="" />
       <Input

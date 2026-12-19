@@ -1,37 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
-import { resolve } from "node:path";
 
 import { expect, test, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 
+import { axeViolations, byLabel, byTestId, visibleForm } from "./helpers";
+
 // Locally, Supabase settings come from .env.local; in CI they are exported
 // by the workflow (temporary Supabase).
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
-
-const axePath = resolve("node_modules/axe-core/axe.min.js");
-
-async function axeViolations(page: Page): Promise<string[]> {
-  await page.addScriptTag({ path: axePath });
-  return page.evaluate(async () => {
-    // @ts-expect-error axe is injected onto window by the script above.
-    const results = await window.axe.run(document);
-    return (results.violations as Array<{ id: string; help: string }>).map(
-      (v) => `${v.id}: ${v.help}`,
-    );
-  });
-}
-
-// Next.js 16 keeps recently visited pages mounted but HIDDEN (React
-// <Activity>) after client-side navigation, so earlier pages' fields are
-// still in the DOM. Users only see the visible page; tests must too.
-// (getByRole already ignores hidden elements; label/test-id lookups don't.)
-const byLabel = (page: Page, label: string | RegExp) =>
-  page.getByLabel(label).filter({ visible: true });
-const byTestId = (page: Page, id: string) =>
-  page.getByTestId(id).filter({ visible: true });
-const visibleForm = (page: Page) =>
-  page.locator("form").filter({ visible: true });
 
 // Required fields render "Label *" (the asterisk is aria-hidden but still
 // part of the label's text), so match the label's start, not the exact text.

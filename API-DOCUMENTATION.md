@@ -1,7 +1,7 @@
 # API Documentation
 
-**Status:** Authentication (M3.1) and business setup (M3.2) built; widget and job endpoints still PROPOSED.
-**Last updated:** 2026-12-17
+**Status:** Authentication (M3.1), business setup (M3.2) and agents (M3.3) built; widget and job endpoints still PROPOSED.
+**Last updated:** 2026-12-19
 
 ## Built: authentication (M3.1)
 
@@ -25,6 +25,20 @@ Protected pages: `/dashboard/**` and `/onboarding` (proxy redirect + `requireUse
 | `completeOnboardingAction` | Server Action | `name` (1–120), `industry` (one of 6), `websiteUrl` (optional; normalised to https), `timezone` (IANA; falls back to UTC) | Creates the business via `create_organization()` (or finishes a half-created one), sets details + `onboarding_completed_at`, redirects to `/dashboard`. |
 
 Code: `src/lib/org/actions.ts`, `src/lib/org/current.ts`. Routing: `/dashboard` → `/onboarding` until setup is finished; `/onboarding` → `/dashboard` afterwards.
+
+## Built: agents (M3.3)
+
+Server Actions in `src/lib/agents/actions.ts`. Each returns `{ error?, success?, fieldErrors? }`.
+
+| Action                   | Input                                                   | Result                                                            |
+| ------------------------ | ------------------------------------------------------- | ----------------------------------------------------------------- |
+| `createAgentAction`      | `name`, `template`                                      | Draft from the template, redirect to its page                     |
+| `saveAgentAction`        | `agentId`, all settings, `intent` (`save` or `publish`) | Saves the draft; with `publish`, also makes it live               |
+| `setAgentActiveAction`   | `agentId`, `active`                                     | Turns a published agent off or on                                 |
+| `setAgentArchivedAction` | `agentId`, `archived`                                   | Archives (redirect to the list) or restores                       |
+| `restoreVersionAction`   | `agentId`, `versionId`                                  | Copies a past version into the draft; what is live doesn't change |
+
+Pages: `/dashboard/agents`, `/dashboard/agents/new`, `/dashboard/agents/[agentId]`.
 
 ## Boundaries
 

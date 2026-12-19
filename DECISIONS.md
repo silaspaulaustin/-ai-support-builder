@@ -98,3 +98,13 @@ All Phase 1 decisions D-001 to D-007 were approved on 2026-12-08.
 - **Where the "setup finished?" check lives:** in the pages (`requireOrganization()` on the dashboard; the setup page sends finished users to the dashboard), not in the proxy, so the proxy doesn't make a database query on every request (Next.js guidance: the proxy only does fast, optimistic checks).
 - **Website address:** only the format is checked now (http/https, real domain, no embedded passwords, no IP addresses). **Before M3.4 fetches pages from it, that code must also block private/internal network addresses (SSRF).**
 - **Time zone:** detected by the browser, validated on the server, falls back to UTC.
+
+## D-016 · 2026-12-19 · APPROVED (M3.3: options 1a, 2a) — Agents
+
+- **Several agents per business**, with a technical cap of 10 non-archived agents. Plan limits arrive in Phase 5.
+- **No permanent delete:** agents are archived and can be restored. Later conversations can keep pointing to them.
+- **Draft and versions:** edits change a draft; publishing copies it into a version users can't change. Copying an old version back changes only the draft.
+- **"Publish" saves the form first**, so what goes live is always what is on screen.
+- **Templates set behaviour, never facts** (no prices, hours or policies). Those must come from the knowledge base. Wording gets measured and refined in M3.7.
+- **Settings carry a `schemaVersion`** so older versions can be recognised if the format changes.
+- **Form handling:** React clears a form after its action runs, which lost dropdown choices after an error. Forms with dropdowns or long text use `useFormAction` (`src/lib/forms/`), which keeps the user's input.

@@ -1,7 +1,7 @@
 # Database Schema
 
-**Status:** Partially built. `profiles`, `organizations`, `memberships` and `platform_admins` exist (M2.2); all other tables are still PROPOSED. The SQL in `supabase/migrations/` is the source of truth where it differs from this document.
-**Last updated:** 2026-12-16
+**Status:** Partially built. `profiles`, `organizations`, `memberships` and `platform_admins` (M2.2), `agents` and `agent_versions` (M3.3) exist; all other tables are still PROPOSED. The SQL in `supabase/migrations/` is the source of truth where it differs from this document.
+**Last updated:** 2026-12-19
 
 ## Conventions
 
@@ -9,7 +9,7 @@
 - **Every tenant-owned table has `org_id uuid not null`**, an index on it, and RLS enabled.
 - `created_at timestamptz default now()`; `updated_at` maintained by trigger.
 - Enums are Postgres `text` + `check` constraints, which are easier to evolve than enum types.
-- Soft delete is used only where needed for recovery (organizations). Everything else uses hard delete with cascades.
+- Soft delete is used only where needed for recovery (organizations, and agents via `archived_at`). Everything else uses hard delete with cascades.
 
 ## Entity relationships
 
@@ -70,23 +70,24 @@ erDiagram
 
 Index: `(user_id)`.
 
-### `agents`
+### `agents` (built, M3.3)
 
-| Column               | Type                     | Notes                                                                                                                                      |
-| -------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| id                   | uuid PK                  |                                                                                                                                            |
-| org_id               | uuid FK                  |                                                                                                                                            |
-| name, description    | text                     |                                                                                                                                            |
-| use_case             | text                     | template key                                                                                                                               |
-| status               | text                     | `draft` \| `published` \| `inactive`                                                                                                       |
-| public_key           | text unique              | random, used by widget (not a secret, but unguessable)                                                                                     |
-| allowed_origins      | text[]                   | e.g. `{https://example.com}`                                                                                                               |
-| config               | jsonb                    | draft config: tone, instructions, greeting, fallback, escalation keywords, widget theme, model settings. Validated by a shared Zod schema. |
-| published_version_id | uuid FK → agent_versions | what the widget actually serves                                                                                                            |
+| Column               | Type                     | Notes                                                                                                                                                           |
+| -------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| id, org_id           | uuid                     | `unique (id, org_id)` backs the composite foreign key from versions                                                                                             |
+| name, description    | text                     | 1–80 / up to 300 characters. Description is for the team only                                                                                                   |
+| use_case             | text                     | template key: `home_services` \| `ecommerce` \| `blank`                                                                                                         |
+| status               | text                     | `draft` \| `published` \| `inactive`                                                                                                                            |
+| public_key           | text unique              | random `agt_…`, used by the widget (not a secret, but unguessable)                                                                                              |
+| config               | jsonb                    | **draft** settings: schemaVersion, tone, instructions, greeting, fallbackMessage, escalationKeywords, widget. Zod schema: `src/lib/agents/config.ts`. Max 32 KB |
+| published_version_id | uuid FK → agent_versions | what is live; can only point at the agent's own version                                                                                                         |
+| archived_at          | timestamptz              | archived agents are off, read-only and restorable                                                                                                               |
 
-### `agent_versions`
+`allowed_origins` (planned) is added with the widget in M3.8.
 
-An immutable snapshot of `config` at publish time (`id, agent_id, org_id, version int, config jsonb, published_by, created_at`). This lets owners edit a draft without breaking the live widget, and lets them roll back.
+### `agent_versions` (built, M3.3)
+
+A snapshot of `name` and `config` at publish time (`id, agent_id, org_id, version, name, config, published_by, created_at`). Users can read but never change or delete versions, so owners can edit a draft without affecting what is live, and copy an old version back into the draft.
 
 ### `agent_knowledge_sources`
 
@@ -203,8 +204,22 @@ Search runs through a `SECURITY INVOKER` SQL function `match_chunks(org_id, sour
 
 **Grants (on top of RLS):** signed-in users may `select` profiles/organizations/memberships (rows filtered by RLS); `update` only `profiles.full_name` and `organizations.(name, industry, website_url, timezone, onboarding_completed_at)`. No user inserts/deletes on these tables. Signed-out visitors (`anon`) have no access.
 
+## Built functions (M3.3)
+
+All require the `owner` or `admin` role and are callable by signed-in users only.
+
+| Function                                                             | Purpose                                                                                                                    |
+| -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `create_agent(org, agent_name, agent_use_case, agent_config) → uuid` | Creates a draft. Max 10 non-archived agents per business; locks the business row so simultaneous requests can't exceed it. |
+| `publish_agent(agent) → int`                                         | Snapshots the draft as the next version and makes it live. Adds no version if nothing changed.                             |
+| `set_agent_active(agent, active)`                                    | Turns a published agent off or on.                                                                                         |
+| `set_agent_archived(agent, archived)`                                | Archives (and turns off) or restores. Restoring respects the cap and leaves the agent off.                                 |
+
+**Grants:** users may `select` both tables (rows filtered by RLS) and `update` only `agents.(name, description, config)`, and only while not archived.
+
 ## Migrations
 
 | Migration                               | Purpose                                                                              | Destructive |
 | --------------------------------------- | ------------------------------------------------------------------------------------ | ----------- |
 | `20261209143348_tenancy_foundation.sql` | profiles, organizations, memberships, platform_admins; helper functions; grants; RLS | No          |
+| `20261219100000_agents.sql`             | agents, agent_versions; create/publish/active/archive functions; grants; RLS         | No          |

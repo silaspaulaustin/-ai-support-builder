@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 
+import { Badge } from "@/components/ui/badge";
 import {
   Card,
   CardContent,
@@ -15,14 +17,15 @@ import { industryLabel } from "@/lib/org/validation";
 export const metadata: Metadata = { title: "Overview" };
 
 /**
- * Upcoming setup steps. These are NOT working features yet: each card is
- * labelled "Coming next" and has no link until its milestone ships.
+ * Setup steps. A step without `href` is NOT built yet: it is labelled
+ * "Coming next" and has no link until its milestone ships.
  */
-const NEXT_STEPS = [
+const NEXT_STEPS: { title: string; description: string; href?: string }[] = [
   {
     title: "Create your AI agent",
     description:
       "Choose a template for your industry and set your agent's tone and rules.",
+    href: "/dashboard/agents",
   },
   {
     title: "Add your knowledge",
@@ -60,12 +63,19 @@ export default function DashboardPage() {
             <li key={step.title}>
               <Card className="h-full">
                 <CardHeader>
-                  <span className="w-fit rounded-full bg-secondary px-2 py-0.5 text-xs font-medium text-muted-foreground">
-                    Coming next
-                  </span>
+                  <Badge>{step.href ? "Ready to use" : "Coming next"}</Badge>
                   <CardTitle as="h3" className="text-base">
                     <span className="sr-only">Step {index + 1}: </span>
-                    {step.title}
+                    {step.href ? (
+                      <Link
+                        href={step.href}
+                        className="text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                      >
+                        {step.title}
+                      </Link>
+                    ) : (
+                      step.title
+                    )}
                   </CardTitle>
                 </CardHeader>
                 <CardContent>

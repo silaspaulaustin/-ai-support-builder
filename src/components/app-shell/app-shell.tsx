@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Dialog as RadixDialog } from "radix-ui";
-import { useState, type ReactNode } from "react";
+import { Suspense, useState, type ReactNode } from "react";
 
 import { cn } from "@/lib/cn";
 
@@ -41,7 +41,6 @@ export function AppShell({
   headerActions,
   children,
 }: AppShellProps) {
-  const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
@@ -57,7 +56,7 @@ export function AppShell({
         <div className="flex h-14 items-center px-5 font-semibold">
           {productName}
         </div>
-        <NavList items={nav} pathname={pathname} label="Main" />
+        <CurrentNavList items={nav} label="Main" />
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -106,9 +105,8 @@ export function AppShell({
                     </svg>
                   </RadixDialog.Close>
                 </div>
-                <NavList
+                <CurrentNavList
                   items={nav}
-                  pathname={pathname}
                   label="Main"
                   onNavigate={() => setMenuOpen(false)}
                 />
@@ -132,17 +130,35 @@ export function AppShell({
   );
 }
 
+type NavListProps = {
+  items: NavItem[];
+  label: string;
+  onNavigate?: () => void;
+};
+
+/**
+ * The menu with the current page highlighted. On pages with an id in the URL
+ * the path isn't known when Next.js prerenders, so the same menu without a
+ * highlight is shown until it is.
+ */
+function CurrentNavList(props: NavListProps) {
+  return (
+    <Suspense fallback={<NavList {...props} pathname="" />}>
+      <PathnameNavList {...props} />
+    </Suspense>
+  );
+}
+
+function PathnameNavList(props: NavListProps) {
+  return <NavList {...props} pathname={usePathname()} />;
+}
+
 function NavList({
   items,
   pathname,
   label,
   onNavigate,
-}: {
-  items: NavItem[];
-  pathname: string;
-  label: string;
-  onNavigate?: () => void;
-}) {
+}: NavListProps & { pathname: string }) {
   return (
     <nav aria-label={label} className="flex-1 px-3 py-2">
       <ul className="flex flex-col gap-1">

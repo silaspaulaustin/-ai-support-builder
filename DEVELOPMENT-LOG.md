@@ -81,3 +81,12 @@ All Phase 1 recommendations approved (A1–A8). Exception: in practice the proje
 - Tests: 30 unit (validation, URL normalisation), 3 component (Select), 8 live integration (the exact onboarding queries as real users: create, finish, outsider update changes 0 rows, CHECK constraints, soft delete). E2E: new-user setup flow (field errors, details shown, reload, setup not repeatable, axe), signed-out redirect; CI email journey now includes the setup step.
 - Local: Vitest 154/154, build ✅ (`/onboarding` partial prerender), E2E 44 passed / 2 skipped (journey: CI only).
 - **M3.2 COMPLETED.** CI green on first run (44dc6de). Product owner completed setup on the hosted project and saw their business on the dashboard.
+
+## 2026-12-19 — M3.3 Agents
+
+- Approved: 1a (several agents, cap 10), 2a (archive instead of delete). D-016.
+- Migration `20261219100000_agents.sql` applied to the hosted development project (new tables and functions only; dry run first).
+- Built the Agents section: list, create from template, settings editor, publish, versions, copy version to draft, off/on, archive/restore. Agents can't answer yet (M3.6), and the pages say so.
+- **Bug fixed from M3.2:** on the business setup page, the chosen industry was lost after a validation error (React clears forms after their action; dropdowns don't recover). Reproduced with a test, fixed with `useFormAction`.
+- **Build failure fixed:** the sidebar reads the URL, which isn't known ahead of time for pages with an id. It now renders at once and adds the highlight when the URL is known.
+- **Slow first requests:** measured pages at 0.1–1 s and saves at 1–2 s locally (several round trips to the hosted database), but up to 6.4 s for the first log-in after a server start. Raised the E2E wait from 5 s to 15 s. Revisit speed when the app is deployed near the database.

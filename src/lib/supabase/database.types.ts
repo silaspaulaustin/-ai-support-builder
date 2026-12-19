@@ -14,6 +14,116 @@ export type Database = {
   }
   public: {
     Tables: {
+      agent_versions: {
+        Row: {
+          agent_id: string
+          config: NonNullable<Json>
+          created_at: string
+          id: string
+          name: string
+          org_id: string
+          published_by: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          agent_id: string
+          config: NonNullable<Json>
+          created_at?: string
+          id?: string
+          name: string
+          org_id: string
+          published_by?: string | null
+          version: number
+        }
+        Update: {
+          agent_id?: string
+          config?: NonNullable<Json>
+          created_at?: string
+          id?: string
+          name?: string
+          org_id?: string
+          published_by?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agent_versions_agent_id_org_id_fkey"
+            columns: ["agent_id", "org_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id", "org_id"]
+          },
+          {
+            foreignKeyName: "agent_versions_published_by_fkey"
+            columns: ["published_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      agents: {
+        Row: {
+          archived_at: string | null
+          config: NonNullable<Json>
+          created_at: string
+          description: string
+          id: string
+          name: string
+          org_id: string
+          public_key: string
+          published_version_id: string | null
+          status: string
+          updated_at: string
+          use_case: string
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          config: NonNullable<Json>
+          created_at?: string
+          description?: string
+          id?: string
+          name: string
+          org_id: string
+          public_key?: string
+          published_version_id?: string | null
+          status?: string
+          updated_at?: string
+          use_case: string
+        }
+        Update: {
+          archived_at?: string | null
+          config?: NonNullable<Json>
+          created_at?: string
+          description?: string
+          id?: string
+          name?: string
+          org_id?: string
+          public_key?: string
+          published_version_id?: string | null
+          status?: string
+          updated_at?: string
+          use_case?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agents_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agents_published_version_fkey"
+            columns: ["published_version_id", "id"]
+            isOneToOne: false
+            referencedRelation: "agent_versions"
+            referencedColumns: ["id", "agent_id"]
+          },
+        ]
+      }
       memberships: {
         Row: {
           created_at: string
@@ -134,11 +244,29 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      create_agent: {
+        Args: {
+          agent_config: Json
+          agent_name: string
+          agent_use_case: string
+          org: string
+        }
+        Returns: string
+      }
       create_organization: {
         Args: { org_industry?: string; org_name: string }
         Returns: string
       }
       org_role: { Args: { org: string }; Returns: string }
+      publish_agent: { Args: { agent: string }; Returns: number }
+      set_agent_active: {
+        Args: { active: boolean; agent: string }
+        Returns: undefined
+      }
+      set_agent_archived: {
+        Args: { agent: string; archived: boolean }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never

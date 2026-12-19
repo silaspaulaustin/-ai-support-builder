@@ -34,7 +34,7 @@ M2.3 status: **COMPLETED** (2026-12-17). Product owner reviewed the `/design-sys
 
 ## Phase 3 — MVP — IN PROGRESS
 
-M3.1 status: **COMPLETED** (2026-12-17). CI green incl. the full email journey (sign-up → confirm → login/logout → reset → old password rejected). Product owner confirmed sign-up + email confirmation on the hosted project. M3.2 status: **COMPLETED** (2026-12-17). CI green (incl. email journey with the setup step); product owner completed setup on the hosted project and saw the business on the dashboard. M3.3 status: **NOT STARTED** (brief awaiting approval).
+M3.1 status: **COMPLETED** (2026-12-17). CI green incl. the full email journey (sign-up → confirm → login/logout → reset → old password rejected). Product owner confirmed sign-up + email confirmation on the hosted project. M3.2 status: **COMPLETED** (2026-12-17). CI green (incl. email journey with the setup step); product owner completed setup on the hosted project and saw the business on the dashboard. M3.3 status: **NEEDS REVIEW** (2026-12-19). Built and verified locally (Vitest 178/178, E2E 46 passed); awaiting CI and the product owner's check.
 
 | Milestone                     | Deliverable                                                                                                      |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------- |

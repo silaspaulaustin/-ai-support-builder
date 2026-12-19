@@ -49,6 +49,14 @@ Security headers (CSP, `frame-ancestors` on the dashboard, `X-Content-Type-Optio
 - **Errors:** a database error while loading the business fails closed (error page), never treated as "no business yet".
 - **Logs** record database error codes only, never what the user typed.
 
+## Agents (built in M3.3)
+
+- **Isolation:** agents and versions are visible only to members of the business and editable only by owners/admins. Proven by live tests as an outsider, a viewer and a signed-out visitor.
+- **Narrow permissions:** users can directly update only the draft name, description and settings. Status, versions, archive state and the public key change only through database functions that check the role. A missing agent and someone else's agent give the same error.
+- **Published versions can't be rewritten** by users, so the record of what was live is reliable.
+- **Settings are untrusted input when read back:** an owner could write unusual JSON to their own draft through the database API and publish it, skipping the app's checks. The database caps size and type only, so the AI engine (M3.6) and widget (M3.8) **must parse settings with `agentConfigSchema`** before use.
+- **Instructions are not secret:** the editor warns owners not to put private information there, because a chat agent can be talked into repeating its instructions.
+
 ## Data handling
 
 - Retention defaults are **pending a product decision** (report Q3).
