@@ -1,7 +1,7 @@
 # API Documentation
 
-**Status:** Authentication (M3.1), business setup (M3.2) and agents (M3.3) built; widget and job endpoints still PROPOSED.
-**Last updated:** 2026-12-19
+**Status:** Authentication (M3.1), business setup (M3.2), agents (M3.3) and knowledge (M3.4) built; widget endpoints still PROPOSED.
+**Last updated:** 2026-12-20
 
 ## Built: authentication (M3.1)
 
@@ -39,6 +39,22 @@ Server Actions in `src/lib/agents/actions.ts`. Each returns `{ error?, success?,
 | `restoreVersionAction`   | `agentId`, `versionId`                                  | Copies a past version into the draft; what is live doesn't change |
 
 Pages: `/dashboard/agents`, `/dashboard/agents/new`, `/dashboard/agents/[agentId]`.
+
+## Built: knowledge (M3.4)
+
+Server Actions in `src/lib/knowledge/actions.ts`:
+
+| Action                                                         | Input                                                                | Result                                                                                           |
+| -------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `addTextAction` / `updateTextAction`                           | `type` (`faq` or `text`), `title`, `content` (max 20,000 characters) | Adds or edits typed knowledge                                                                    |
+| `addPageAction`                                                | `url`                                                                | Adds one web page and reads it in the background                                                 |
+| `prepareUploadAction` → browser uploads → `finishUploadAction` | file name and size, then `sourceId`                                  | One-time permission to upload straight to private storage, then reads the file in the background |
+| `readAgainAction`                                              | `sourceId`                                                           | Retries a failed item or refreshes a web page                                                    |
+| `deleteSourceAction` / `cancelUploadAction`                    | `sourceId`                                                           | Permanently deletes the item and its file                                                        |
+
+`GET /api/jobs/knowledge` with `Authorization: Bearer <JOBS_SECRET>` finishes work that was cut off. Returns `{ processed }`, or 401.
+
+Pages: `/dashboard/knowledge`, `/dashboard/knowledge/new`, `/dashboard/knowledge/[sourceId]`.
 
 ## Boundaries
 

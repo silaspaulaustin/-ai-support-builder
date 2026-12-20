@@ -31,6 +31,7 @@ const NEXT_STEPS: { title: string; description: string; href?: string }[] = [
     title: "Add your knowledge",
     description:
       "Upload documents, FAQs or your website so the agent answers from your facts.",
+    href: "/dashboard/knowledge",
   },
   {
     title: "Add the chat widget to your site",

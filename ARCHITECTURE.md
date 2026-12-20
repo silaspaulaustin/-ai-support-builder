@@ -104,6 +104,8 @@ The `conversationToken` is a random, signed token held by the visitor's browser 
 
 ### 4.3 Knowledge ingestion
 
+> **Built in M3.4:** upload, web page reading and text extraction. The status lives on `knowledge_sources` instead of a separate jobs table (D-018). Chunking, embedding and search come in M3.5. The scheduled sweep exists as `GET /api/jobs/knowledge` but nothing calls it yet; the schedule is set up at deployment (M3.10).
+
 ```mermaid
 flowchart LR
   U[Upload / URL / FAQ] --> S[Store original<br/>private bucket] --> J[(ingestion_jobs<br/>status=queued)]

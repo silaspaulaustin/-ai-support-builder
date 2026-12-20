@@ -115,3 +115,13 @@ All Phase 1 decisions D-001 to D-007 were approved on 2026-12-08.
 - **Each template names the business** and covers what to ask, safety situations, what the agent has no access to, and when to hand off. Shared rules (never invent prices, hours or policies) are added to all of them in one place.
 - **Health care, legal and financial businesses are left out on purpose.** Their customers share sensitive data, which the product isn't ready to handle (see SECURITY.md → Known limitations).
 - **Template wording is still unmeasured.** It gets evaluated in M3.7.
+
+## D-018 · 2026-12-20 · APPROVED (M3.4: options 1a, 2a) — Knowledge base
+
+- **Web pages are added one at a time.** No automatic crawling of a whole site.
+- **Deleting knowledge is permanent**, after a confirmation.
+- **All of a business's agents share its knowledge** for now. Choosing sources per agent can be added in M3.5 or later.
+- **No separate jobs table (changes D-005):** each source has exactly one job, so its status, attempts and claim live on the source. Reading starts right after the request that adds it.
+- **Direct uploads to storage**, because requests to our own server are size-limited when hosted.
+- **Own small Word reader instead of a library:** the common ones unpack files without a size limit. It reads the document's text but not headers, footers or pictures.
+- **New free libraries:** `unpdf` (PDF), `htmlparser2` (web pages and Word XML), `ipaddr.js` (IP address checks).

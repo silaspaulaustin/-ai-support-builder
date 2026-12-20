@@ -45,7 +45,7 @@ Security headers (CSP, `frame-ancestors` on the dashboard, `X-Content-Type-Optio
 - **Creating a business** goes only through the `create_organization()` database function, which makes the caller its owner in the same transaction (no business without an owner; 10-per-account abuse cap).
 - **Finishing setup** is an UPDATE allowed only for owners/admins, limited to specific columns (`plan` and `deleted_at` stay server-only). The action requires exactly 1 updated row, so a permission block can't be mistaken for success. Proven by live integration tests (an outsider's update changes 0 rows).
 - **Input validation** on the server (Zod), mirrored by database CHECK constraints (industry list, name length, URL length).
-- **Website URLs:** format only for now (http/https, real domain, no credentials, no IP addresses). Displayed with `rel="noopener noreferrer nofollow"`. **SSRF protection (blocking private/internal addresses) is required before M3.4 fetches pages from it.**
+- **Website URLs:** format only for now (http/https, real domain, no credentials, no IP addresses). Displayed with `rel="noopener noreferrer nofollow"`. Setup never connects to it. The knowledge base's page reader has its own protection (below).
 - **Errors:** a database error while loading the business fails closed (error page), never treated as "no business yet".
 - **Logs** record database error codes only, never what the user typed.
 
@@ -56,6 +56,17 @@ Security headers (CSP, `frame-ancestors` on the dashboard, `X-Content-Type-Optio
 - **Published versions can't be rewritten** by users, so the record of what was live is reliable.
 - **Settings are untrusted input when read back:** an owner could write unusual JSON to their own draft through the database API and publish it, skipping the app's checks. The database caps size and type only, so the AI engine (M3.6) and widget (M3.8) **must parse settings with `agentConfigSchema`** before use.
 - **Instructions are not secret:** the editor warns owners not to put private information there, because a chat agent can be talked into repeating its instructions.
+
+## Knowledge base (built in M3.4)
+
+- **Files are private:** stored in a bucket no user can access directly, not even the owner. Uploads use a one-time permission for a single place; type and size are enforced by the storage service too. Proven by live tests.
+- **Reading web pages (SSRF):** only http/https on standard ports with real domain names. The IP address is checked as part of connecting, and again after every redirect, so a web address can't reach private networks or cloud settings services. Limits: 20 seconds, 5 MB, 5 redirects.
+- **Files are untrusted:** identified by their contents, not their name. Word files are unpacked with a hard size limit, so a "zip bomb" can't use up the server's memory. Text is shown as plain text, never as HTML.
+- **Deletion is permanent** and removes the stored file first. If that fails, the item stays listed so nothing is left behind unseen.
+- **Logs** record the kind of error only, never document text.
+- **Limitation:** a deliberately complex PDF could keep one server process busy for a while. PDFs are limited to 10 MB and 500 pages; revisit at deployment (M3.10).
+- **Limitation:** deleting a whole business must also delete its files. That feature doesn't exist yet and must include it.
+- **Prompt injection:** documents and web pages can contain text written to manipulate an AI. M3.6 must treat knowledge as information, never as instructions.
 
 ## Data handling
 

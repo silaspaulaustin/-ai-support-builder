@@ -1,6 +1,6 @@
 # Database Schema
 
-**Status:** Partially built. `profiles`, `organizations`, `memberships` and `platform_admins` (M2.2), `agents` and `agent_versions` (M3.3) exist; all other tables are still PROPOSED. The SQL in `supabase/migrations/` is the source of truth where it differs from this document.
+**Status:** Partially built. `profiles`, `organizations`, `memberships` and `platform_admins` (M2.2), `agents` and `agent_versions` (M3.3) and `knowledge_sources` (M3.4) exist; all other tables are still PROPOSED. The SQL in `supabase/migrations/` is the source of truth where it differs from this document.
 **Last updated:** 2026-12-19
 
 ## Conventions
@@ -93,23 +93,22 @@ A snapshot of `name` and `config` at publish time (`id, agent_id, org_id, versio
 
 `(agent_id, source_id, org_id)`. Each agent chooses which knowledge sources it uses.
 
-### `knowledge_sources`
+### `knowledge_sources` (built, M3.4)
 
-| Column                   | Type         | Notes                                               |
-| ------------------------ | ------------ | --------------------------------------------------- |
-| id                       | uuid PK      |                                                     |
-| org_id                   | uuid FK      |                                                     |
-| type                     | text         | `file` \| `url` \| `faq` \| `text`                  |
-| title                    | text         |                                                     |
-| status                   | text         | `queued` \| `processing` \| `ready` \| `failed`     |
-| error_message            | text         | user-readable                                       |
-| storage_path             | text         | for files (private bucket `knowledge/{org_id}/...`) |
-| url                      | text         | for URL type                                        |
-| mime_type, size_bytes    | text, bigint |                                                     |
-| content_hash             | text         | skip re-embed when unchanged                        |
-| raw_text                 | text         | for `faq`/`text` sources typed in dashboard         |
-| chunk_count, token_count | int          |                                                     |
-| last_processed_at        | timestamptz  |                                                     |
+One row per file, web page, question and answer, or text. The row is also its own background job (see D-018).
+
+| Column                              | Type                   | Notes                                                                           |
+| ----------------------------------- | ---------------------- | ------------------------------------------------------------------------------- |
+| id, org_id                          | uuid                   |                                                                                 |
+| type                                | text                   | `file` \| `url` \| `faq` \| `text`                                              |
+| title                               | text                   | file name, page title, or the question of a `faq` (max 300)                     |
+| status                              | text                   | `uploading` \| `queued` \| `processing` \| `ready` \| `failed`                  |
+| content                             | text                   | plain text that was read or typed (max 500,000 characters)                      |
+| error_message                       | text                   | written for the owner                                                           |
+| url                                 | text                   | for web pages                                                                   |
+| storage_path, mime_type, size_bytes | text, text, bigint     | for files. Path is `{org_id}/{id}` in the private `knowledge` bucket            |
+| attempts, claim_id, claimed_at      | int, uuid, timestamptz | background work; `claim_id` stops a slow worker from overwriting a newer result |
+| last_processed_at                   | timestamptz            |                                                                                 |
 
 ### `knowledge_chunks`
 
@@ -130,7 +129,7 @@ Search runs through a `SECURITY INVOKER` SQL function `match_chunks(org_id, sour
 
 ### `ingestion_jobs`
 
-`id, org_id, source_id, status (queued|running|succeeded|failed), attempts, run_after, locked_at, last_error, created_at`. Workers claim jobs with `FOR UPDATE SKIP LOCKED`.
+**Not built.** Replaced by status columns on `knowledge_sources` (D-018).
 
 ### `conversations`
 
@@ -217,6 +216,18 @@ All require the `owner` or `admin` role and are callable by signed-in users only
 
 **Grants:** users may `select` both tables (rows filtered by RLS) and `update` only `agents.(name, description, config)`, and only while not archived.
 
+## Built functions (M3.4)
+
+| Function                                        | Who         | Purpose                                                                                     |
+| ----------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------- |
+| `create_knowledge_source(…) → uuid`             | owner/admin | Adds a source. Max 200 per business, of which 25 files; safe against simultaneous requests. |
+| `update_knowledge_text(source, title, content)` | owner/admin | Edits a `faq` or `text`.                                                                    |
+| `queue_knowledge_source(source)`                | owner/admin | Queues a file or web page to be read (again).                                               |
+| `delete_knowledge_source(source)`               | owner/admin | Deletes permanently. The app deletes the stored file first.                                 |
+| `claim_knowledge_source(source)`                | server only | Gives queued or stuck work to exactly one worker, at most 3 times.                          |
+
+**Grants:** users may only `select` (rows filtered by RLS). **Storage:** the `knowledge` bucket is private and has no user policies, so only server code can read files.
+
 ## Migrations
 
 | Migration                               | Purpose                                                                              | Destructive |
@@ -224,3 +235,4 @@ All require the `owner` or `admin` role and are callable by signed-in users only
 | `20261209143348_tenancy_foundation.sql` | profiles, organizations, memberships, platform_admins; helper functions; grants; RLS | No          |
 | `20261219100000_agents.sql`             | agents, agent_versions; create/publish/active/archive functions; grants; RLS         | No          |
 | `20261220090000_more_industries.sql`    | Widens the allowed values of `organizations.industry` and `agents.use_case`          | No          |
+| `20261220150000_knowledge_sources.sql`  | knowledge_sources, its functions, private `knowledge` storage bucket                 | No          |

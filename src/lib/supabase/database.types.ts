@@ -124,6 +124,75 @@ export type Database = {
           },
         ]
       }
+      knowledge_sources: {
+        Row: {
+          attempts: number
+          claim_id: string | null
+          claimed_at: string | null
+          content: string | null
+          created_at: string
+          error_message: string | null
+          id: string
+          last_processed_at: string | null
+          mime_type: string | null
+          org_id: string
+          size_bytes: number | null
+          status: string
+          storage_path: string | null
+          title: string
+          type: string
+          updated_at: string
+          url: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          claim_id?: string | null
+          claimed_at?: string | null
+          content?: string | null
+          created_at?: string
+          error_message?: string | null
+          id?: string
+          last_processed_at?: string | null
+          mime_type?: string | null
+          org_id: string
+          size_bytes?: number | null
+          status: string
+          storage_path?: string | null
+          title: string
+          type: string
+          updated_at?: string
+          url?: string | null
+        }
+        Update: {
+          attempts?: number
+          claim_id?: string | null
+          claimed_at?: string | null
+          content?: string | null
+          created_at?: string
+          error_message?: string | null
+          id?: string
+          last_processed_at?: string | null
+          mime_type?: string | null
+          org_id?: string
+          size_bytes?: number | null
+          status?: string
+          storage_path?: string | null
+          title?: string
+          type?: string
+          updated_at?: string
+          url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "knowledge_sources_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       memberships: {
         Row: {
           created_at: string
@@ -244,6 +313,34 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      claim_knowledge_source: {
+        Args: { source: string }
+        Returns: {
+          attempts: number
+          claim_id: string | null
+          claimed_at: string | null
+          content: string | null
+          created_at: string
+          error_message: string | null
+          id: string
+          last_processed_at: string | null
+          mime_type: string | null
+          org_id: string
+          size_bytes: number | null
+          status: string
+          storage_path: string | null
+          title: string
+          type: string
+          updated_at: string
+          url: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "knowledge_sources"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       create_agent: {
         Args: {
           agent_config: Json
@@ -253,18 +350,36 @@ export type Database = {
         }
         Returns: string
       }
+      create_knowledge_source: {
+        Args: {
+          file_mime_type?: string
+          file_size_bytes?: number
+          org: string
+          source_content?: string
+          source_title: string
+          source_type: string
+          source_url?: string
+        }
+        Returns: string
+      }
       create_organization: {
         Args: { org_industry?: string; org_name: string }
         Returns: string
       }
+      delete_knowledge_source: { Args: { source: string }; Returns: undefined }
       org_role: { Args: { org: string }; Returns: string }
       publish_agent: { Args: { agent: string }; Returns: number }
+      queue_knowledge_source: { Args: { source: string }; Returns: undefined }
       set_agent_active: {
         Args: { active: boolean; agent: string }
         Returns: undefined
       }
       set_agent_archived: {
         Args: { agent: string; archived: boolean }
+        Returns: undefined
+      }
+      update_knowledge_text: {
+        Args: { source: string; source_content: string; source_title: string }
         Returns: undefined
       }
     }

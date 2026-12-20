@@ -98,3 +98,11 @@ All Phase 1 recommendations approved (A1–A8). Exception: in practice the proje
 - Migration `20261220090000_more_industries.sql` applied to the hosted development project (dry run first; only widens allowed values).
 - The "New agent" page now has a dropdown with a live preview of the instructions.
 - **Login failure reported by the product owner:** the log showed `AuthRetryableFetchError: fetch failed` from 00:03 to 00:07, so the computer couldn't reach Supabase. Login, sign-up and password forms now say so. This also fixes two misleading cases when offline: "forgot password" claimed an email was on its way, and "reset password" claimed the link had expired.
+
+## 2026-12-20 — M3.4 Knowledge base
+
+- Approved: 1a (one web page at a time), 2a (permanent delete). D-018. CI for the industries change was green (ff5073c).
+- Migration `20261220150000_knowledge_sources.sql` applied to the hosted development project (dry run first; new table and private bucket only).
+- Built the Knowledge section: Q&As, texts, PDF/Word/text files and web pages, read in the background, with clear errors, retry and permanent delete.
+- CI now also starts the file storage service.
+- Bug found by the new tests and fixed: `<br>` on web pages became two line breaks.

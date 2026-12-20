@@ -45,7 +45,7 @@ jobs:
       - name: Start temporary Supabase
         run: >-
           npx supabase start
-          -x realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+          -x realtime,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
       - name: Export Supabase connection settings
         run: npx supabase status -o json | node scripts/ci-supabase-env.mjs
       - run: npm test
