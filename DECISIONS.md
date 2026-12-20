@@ -108,3 +108,10 @@ All Phase 1 decisions D-001 to D-007 were approved on 2026-12-08.
 - **Templates set behaviour, never facts** (no prices, hours or policies). Those must come from the knowledge base. Wording gets measured and refined in M3.7.
 - **Settings carry a `schemaVersion`** so older versions can be recognised if the format changes.
 - **Form handling:** React clears a form after its action runs, which lost dropdown choices after an error. Forms with dropdowns or long text use `useFormAction` (`src/lib/forms/`), which keeps the user's input.
+
+## D-017 · 2026-12-20 · REQUESTED BY PRODUCT OWNER — More industries and tailored templates
+
+- **18 industries, each except "Other" with its own agent template.** Replaces the Phase 1 decision (A1) to ship two first.
+- **Each template names the business** and covers what to ask, safety situations, what the agent has no access to, and when to hand off. Shared rules (never invent prices, hours or policies) are added to all of them in one place.
+- **Health care, legal and financial businesses are left out on purpose.** Their customers share sensitive data, which the product isn't ready to handle (see SECURITY.md → Known limitations).
+- **Template wording is still unmeasured.** It gets evaluated in M3.7.

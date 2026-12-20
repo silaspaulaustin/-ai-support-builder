@@ -66,22 +66,24 @@ test.describe("agents", () => {
       ).toBeVisible();
       expect(await axeViolations(page)).toEqual([]);
       await page.getByRole("link", { name: "New agent" }).click();
+      const template = byLabel(page, /^Type of business/);
+      await expect(template).toHaveValue("home_services");
       await expect(
-        page.getByRole("radio", { name: /^Home services/ }),
-      ).toBeChecked();
+        page.getByText(/assistant for E2E Plumbing, a home services company/),
+      ).toBeVisible();
       expect(await axeViolations(page)).toEqual([]);
 
       // An error keeps the chosen template.
-      await page.getByRole("radio", { name: /^E-commerce/ }).check();
+      await template.selectOption("plumbing");
+      await expect(
+        page.getByText(/assistant for E2E Plumbing, a plumbing company/),
+      ).toBeVisible();
       await byLabel(page, /^Agent name/).fill("");
       await button("Create agent").click();
       await expect(
         page.getByText("Enter a name for your agent."),
       ).toBeVisible();
-      await expect(
-        page.getByRole("radio", { name: /^E-commerce/ }),
-      ).toBeChecked();
-      await page.getByRole("radio", { name: /^Home services/ }).check();
+      await expect(template).toHaveValue("plumbing");
       await byLabel(page, /^Agent name/).fill("Pipe helper");
       await button("Create agent").click();
 
@@ -93,6 +95,9 @@ test.describe("agents", () => {
       const greeting = byLabel(page, /^Greeting/);
       const tone = byLabel(page, /^Tone/);
       await expect(greeting).toHaveValue(/E2E Plumbing/);
+      await expect(byLabel(page, /^Instructions/)).toHaveValue(
+        /^You are the support assistant for E2E Plumbing, a plumbing company\./,
+      );
       const originalGreeting = await greeting.inputValue();
       expect(await axeViolations(page)).toEqual([]);
 

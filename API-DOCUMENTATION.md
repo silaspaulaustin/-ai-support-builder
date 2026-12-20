@@ -20,9 +20,9 @@ Protected pages: `/dashboard/**` and `/onboarding` (proxy redirect + `requireUse
 
 ## Built: business setup (M3.2)
 
-| Surface                    | Type          | Input (validated with Zod)                                                                                                | Result                                                                                                                                                  |
-| -------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `completeOnboardingAction` | Server Action | `name` (1–120), `industry` (one of 6), `websiteUrl` (optional; normalised to https), `timezone` (IANA; falls back to UTC) | Creates the business via `create_organization()` (or finishes a half-created one), sets details + `onboarding_completed_at`, redirects to `/dashboard`. |
+| Surface                    | Type          | Input (validated with Zod)                                                                                                 | Result                                                                                                                                                  |
+| -------------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `completeOnboardingAction` | Server Action | `name` (1–120), `industry` (one of 18), `websiteUrl` (optional; normalised to https), `timezone` (IANA; falls back to UTC) | Creates the business via `create_organization()` (or finishes a half-created one), sets details + `onboarding_completed_at`, redirects to `/dashboard`. |
 
 Code: `src/lib/org/actions.ts`, `src/lib/org/current.ts`. Routing: `/dashboard` → `/onboarding` until setup is finished; `/onboarding` → `/dashboard` afterwards.
 

@@ -49,16 +49,16 @@ erDiagram
 
 ### `organizations` (a business / tenant)
 
-| Column                  | Type          | Notes                                                                           |
-| ----------------------- | ------------- | ------------------------------------------------------------------------------- |
-| id                      | uuid PK       |                                                                                 |
-| name                    | text not null |                                                                                 |
-| industry                | text          | check in (`ecommerce`,`restaurant`,`salon_spa`,`hotel`,`home_services`,`other`) |
-| website_url             | text          |                                                                                 |
-| timezone                | text          | default `UTC`                                                                   |
-| plan                    | text          | default `trial` (until Phase 5 billing)                                         |
-| onboarding_completed_at | timestamptz   |                                                                                 |
-| deleted_at              | timestamptz   | soft delete + scheduled purge                                                   |
+| Column                  | Type          | Notes                                                                  |
+| ----------------------- | ------------- | ---------------------------------------------------------------------- |
+| id                      | uuid PK       |                                                                        |
+| name                    | text not null |                                                                        |
+| industry                | text          | one of 18 values, listed in `INDUSTRIES` (`src/lib/org/validation.ts`) |
+| website_url             | text          |                                                                        |
+| timezone                | text          | default `UTC`                                                          |
+| plan                    | text          | default `trial` (until Phase 5 billing)                                |
+| onboarding_completed_at | timestamptz   |                                                                        |
+| deleted_at              | timestamptz   | soft delete + scheduled purge                                          |
 
 ### `memberships`
 
@@ -76,7 +76,7 @@ Index: `(user_id)`.
 | -------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | id, org_id           | uuid                     | `unique (id, org_id)` backs the composite foreign key from versions                                                                                             |
 | name, description    | text                     | 1–80 / up to 300 characters. Description is for the team only                                                                                                   |
-| use_case             | text                     | template key: `home_services` \| `ecommerce` \| `blank`                                                                                                         |
+| use_case             | text                     | template key: any industry except `other`, or `blank`                                                                                                           |
 | status               | text                     | `draft` \| `published` \| `inactive`                                                                                                                            |
 | public_key           | text unique              | random `agt_…`, used by the widget (not a secret, but unguessable)                                                                                              |
 | config               | jsonb                    | **draft** settings: schemaVersion, tone, instructions, greeting, fallbackMessage, escalationKeywords, widget. Zod schema: `src/lib/agents/config.ts`. Max 32 KB |
@@ -223,3 +223,4 @@ All require the `owner` or `admin` role and are callable by signed-in users only
 | --------------------------------------- | ------------------------------------------------------------------------------------ | ----------- |
 | `20261209143348_tenancy_foundation.sql` | profiles, organizations, memberships, platform_admins; helper functions; grants; RLS | No          |
 | `20261219100000_agents.sql`             | agents, agent_versions; create/publish/active/archive functions; grants; RLS         | No          |
+| `20261220090000_more_industries.sql`    | Widens the allowed values of `organizations.industry` and `agents.use_case`          | No          |

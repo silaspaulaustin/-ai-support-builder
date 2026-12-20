@@ -34,13 +34,13 @@ M2.3 status: **COMPLETED** (2026-12-17). Product owner reviewed the `/design-sys
 
 ## Phase 3 — MVP — IN PROGRESS
 
-M3.1 status: **COMPLETED** (2026-12-17). CI green incl. the full email journey (sign-up → confirm → login/logout → reset → old password rejected). Product owner confirmed sign-up + email confirmation on the hosted project. M3.2 status: **COMPLETED** (2026-12-17). CI green (incl. email journey with the setup step); product owner completed setup on the hosted project and saw the business on the dashboard. M3.3 status: **NEEDS REVIEW** (2026-12-19). Built and verified locally (Vitest 178/178, E2E 46 passed); awaiting CI and the product owner's check.
+M3.1 status: **COMPLETED** (2026-12-17). CI green incl. the full email journey (sign-up → confirm → login/logout → reset → old password rejected). Product owner confirmed sign-up + email confirmation on the hosted project. M3.2 status: **COMPLETED** (2026-12-17). CI green (incl. email journey with the setup step); product owner completed setup on the hosted project and saw the business on the dashboard. M3.3 status: **COMPLETED** (2026-12-20). CI green (2388b71); product owner completed the whole agent flow on the hosted project. Follow-up at the owner's request: 18 industries, 17 industry templates and clearer login messages (awaiting CI). M3.4 status: **NOT STARTED** (brief awaiting approval).
 
 | Milestone                     | Deliverable                                                                                                      |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | M3.1 Auth                     | Sign up, verify email, login/logout, reset password, protected routes                                            |
 | M3.2 Onboarding & org         | Create business, industry, website; dashboard shell with empty states                                            |
-| M3.3 Agents                   | CRUD, config editor, templates (2 industries), draft/publish/deactivate, versions                                |
+| M3.3 Agents                   | CRUD, config editor, templates (17 industries + blank), draft/publish/deactivate, versions                       |
 | M3.4 Knowledge base           | Upload PDF/DOCX/TXT, URL, FAQ/text; storage; job queue; status/errors; delete/reprocess                          |
 | M3.5 RAG pipeline             | Extract, chunk, embed, hybrid search SQL, retrieval tests                                                        |
 | M3.6 AI engine + test console | Provider abstraction, prompt builder, streaming, tools (escalate/no-answer), sources shown, usage metering, caps |

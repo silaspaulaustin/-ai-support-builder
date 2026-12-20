@@ -94,7 +94,7 @@ test("login with unknown credentials shows a generic error", async ({
     .fill(`nobody-${randomUUID().slice(0, 8)}@example.com`);
   await byLabel(page, "Password").fill("definitely-wrong-password");
   await page.getByRole("button", { name: "Log in" }).click();
-  await expect(visibleForm(page).getByRole("alert")).toHaveText(
+  await expect(visibleForm(page).getByRole("alert")).toContainText(
     "Incorrect email or password.",
   );
 });
@@ -326,7 +326,7 @@ test.describe("email journey (test inbox)", () => {
     await byLabel(page, "Email").fill(email);
     await byLabel(page, "Password").fill(password);
     await page.getByRole("button", { name: "Log in" }).click();
-    await expect(visibleForm(page).getByRole("alert")).toHaveText(
+    await expect(visibleForm(page).getByRole("alert")).toContainText(
       "Incorrect email or password.",
     );
     await byLabel(page, "Password").fill(newPassword);

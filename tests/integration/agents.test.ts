@@ -8,7 +8,8 @@ import { randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { TEMPLATES } from "@/lib/agents/templates";
+import { TEMPLATE_KEYS, TEMPLATES } from "@/lib/agents/templates";
+import { INDUSTRIES } from "@/lib/org/validation";
 import type { Database } from "@/lib/supabase/database.types";
 
 import { loadIntegrationEnv } from "./helpers/env";
@@ -276,6 +277,21 @@ describe.skipIf(!env)("agents (live Supabase)", () => {
     expect(agents.error?.code).toBe(PERMISSION_DENIED);
     expect(versions.error?.code).toBe(PERMISSION_DENIED);
   });
+
+  it("the database accepts the app's industries and templates, and no others", async () => {
+    const setIndustry = (industry: string) =>
+      admin.from("organizations").update({ industry }).eq("id", owner.orgId);
+    const setTemplate = (use_case: string) =>
+      admin.from("agents").update({ use_case }).eq("id", agentId);
+
+    const accepted = await Promise.all([
+      ...INDUSTRIES.map(({ value }) => setIndustry(value)),
+      ...TEMPLATE_KEYS.map(setTemplate),
+    ]);
+    expect(accepted.map((r) => r.error)).toEqual(accepted.map(() => null));
+    expect((await setIndustry("casino")).error?.code).toBe(CHECK_VIOLATION);
+    expect((await setTemplate("casino")).error?.code).toBe(CHECK_VIOLATION);
+  }, 30_000);
 
   it("the database rejects oversized settings", async () => {
     const { error } = await owner.client

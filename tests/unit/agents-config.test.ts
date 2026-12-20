@@ -12,6 +12,7 @@ import {
   TEMPLATES,
   templateForIndustry,
 } from "@/lib/agents/templates";
+import { INDUSTRIES } from "@/lib/org/validation";
 
 function form(overrides: Record<string, string> = {}) {
   const data = new FormData();
@@ -99,10 +100,29 @@ describe("templates", () => {
     expect(agentConfigSchema.parse(config)).toEqual(config);
   });
 
+  it("exist for every industry except Other", () => {
+    expect([...TEMPLATE_KEYS].sort()).toEqual(
+      INDUSTRIES.map((i) => (i.value === "other" ? "blank" : i.value)).sort(),
+    );
+  });
+
+  it.each(TEMPLATE_KEYS.filter((key) => key !== "blank"))(
+    "%s names the business and tells the agent not to invent facts",
+    (key) => {
+      const { instructions, escalationKeywords } =
+        TEMPLATES[key].config("Acme");
+      expect(instructions).toMatch(/^You are the support assistant for Acme, /);
+      expect(instructions).toContain("Only state prices, opening hours");
+      expect(instructions).toContain("You cannot ");
+      expect(escalationKeywords).toContain("speak to a person");
+    },
+  );
+
   it("preselects by industry", () => {
     expect(templateForIndustry("home_services")).toBe("home_services");
     expect(templateForIndustry("ecommerce")).toBe("ecommerce");
-    expect(templateForIndustry("hotel")).toBe("blank");
+    expect(templateForIndustry("hotel")).toBe("hotel");
+    expect(templateForIndustry("other")).toBe("blank");
     expect(templateForIndustry(null)).toBe("blank");
   });
 });

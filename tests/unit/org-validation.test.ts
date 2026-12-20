@@ -119,18 +119,15 @@ describe("onboardingSchema", () => {
 });
 
 describe("industries", () => {
-  it("match the database's allowed values exactly", () => {
-    // Keep in sync with the CHECK constraint in the tenancy migration.
-    expect(INDUSTRIES.map((i) => i.value).sort()).toEqual(
-      [
-        "ecommerce",
-        "home_services",
-        "hotel",
-        "other",
-        "restaurant",
-        "salon_spa",
-      ].sort(),
+  // integration/agents.test.ts checks that they match the database.
+  it("have unique values and labels, with Other last", () => {
+    expect(new Set(INDUSTRIES.map((i) => i.value)).size).toBe(
+      INDUSTRIES.length,
     );
+    expect(new Set(INDUSTRIES.map((i) => i.label)).size).toBe(
+      INDUSTRIES.length,
+    );
+    expect(INDUSTRIES.at(-1)?.value).toBe("other");
   });
   it("have readable labels", () => {
     expect(industryLabel("ecommerce")).toBe("E-commerce / online store");

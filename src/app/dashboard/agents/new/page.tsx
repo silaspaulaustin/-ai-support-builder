@@ -13,7 +13,7 @@ export default function NewAgentPage() {
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold tracking-tight">New agent</h1>
         <p className="text-sm text-muted-foreground">
-          Pick a starting point. You can change every setting afterwards.
+          Choose your type of business to start with ready-made instructions.
         </p>
       </div>
       <Suspense
@@ -32,5 +32,10 @@ export default function NewAgentPage() {
 
 async function FormForBusiness() {
   const org = await requireOrganization();
-  return <NewAgentForm defaultTemplate={templateForIndustry(org.industry)} />;
+  return (
+    <NewAgentForm
+      defaultTemplate={templateForIndustry(org.industry)}
+      businessName={org.name}
+    />
+  );
 }

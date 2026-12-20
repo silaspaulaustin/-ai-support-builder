@@ -90,3 +90,11 @@ All Phase 1 recommendations approved (A1–A8). Exception: in practice the proje
 - **Bug fixed from M3.2:** on the business setup page, the chosen industry was lost after a validation error (React clears forms after their action; dropdowns don't recover). Reproduced with a test, fixed with `useFormAction`.
 - **Build failure fixed:** the sidebar reads the URL, which isn't known ahead of time for pages with an id. It now renders at once and adds the highlight when the URL is known.
 - **Slow first requests:** measured pages at 0.1–1 s and saves at 1–2 s locally (several round trips to the hosted database), but up to 6.4 s for the first log-in after a server start. Raised the E2E wait from 5 s to 15 s. Revisit speed when the app is deployed near the database.
+
+## 2026-12-20 — M3.3 completed; more industries; clearer login messages
+
+- **M3.3 COMPLETED.** CI green (2388b71). Product owner ran the whole agent flow on the hosted project.
+- Product owner asked for more industries, business-specific template instructions and clearer login instructions. D-017.
+- Migration `20261220090000_more_industries.sql` applied to the hosted development project (dry run first; only widens allowed values).
+- The "New agent" page now has a dropdown with a live preview of the instructions.
+- **Login failure reported by the product owner:** the log showed `AuthRetryableFetchError: fetch failed` from 00:03 to 00:07, so the computer couldn't reach Supabase. Login, sign-up and password forms now say so. This also fixes two misleading cases when offline: "forgot password" claimed an email was on its way, and "reset password" claimed the link had expired.

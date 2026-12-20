@@ -10,14 +10,23 @@ import { z } from "zod";
 
 /** Must match the `industry` CHECK constraint on public.organizations. */
 export const INDUSTRIES = [
-  {
-    value: "home_services",
-    label: "Home services (plumbing, HVAC, cleaning…)",
-  },
+  { value: "automotive", label: "Auto repair" },
+  { value: "cleaning", label: "Cleaning" },
   { value: "ecommerce", label: "E-commerce / online store" },
+  { value: "education", label: "Tutoring and classes" },
+  { value: "electrical", label: "Electrician" },
+  { value: "events", label: "Events and photography" },
+  { value: "fitness", label: "Gym or fitness" },
+  { value: "home_services", label: "Home services (general)" },
+  { value: "hotel", label: "Hotel or accommodation" },
+  { value: "hvac", label: "Heating and cooling (HVAC)" },
+  { value: "landscaping", label: "Landscaping and garden care" },
+  { value: "pet_services", label: "Pet care" },
+  { value: "plumbing", label: "Plumbing" },
+  { value: "professional_services", label: "Professional services" },
+  { value: "real_estate", label: "Real estate" },
   { value: "restaurant", label: "Restaurant or café" },
   { value: "salon_spa", label: "Salon or spa" },
-  { value: "hotel", label: "Hotel or accommodation" },
   { value: "other", label: "Other" },
 ] as const;
 

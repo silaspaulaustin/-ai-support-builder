@@ -8,7 +8,10 @@
  * the browser. Messages are deliberately generic where a specific one would
  * reveal whether an email address has an account ("account enumeration").
  */
-import type { AuthError } from "@supabase/supabase-js";
+import {
+  isAuthRetryableFetchError,
+  type AuthError,
+} from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 
 import { getPublicEnv } from "@/lib/env/public";
@@ -25,8 +28,24 @@ import {
 } from "./validation";
 
 const GENERIC_ERROR = "Something went wrong. Please try again.";
+const UNREACHABLE =
+  "We can't reach the login service right now. Check your internet connection, wait a moment, then try again.";
 const RATE_LIMITED =
   "Too many attempts. Please wait a few minutes and try again.";
+
+/**
+ * A message for problems that have nothing to do with what the user typed,
+ * or null. Safe to show: it's the same whether or not the account exists.
+ */
+function serviceProblem(action: string, error: AuthError): string | null {
+  if (isRateLimited(error)) return RATE_LIMITED;
+  // No answer from Supabase: no connection, or an outage on their side.
+  if (isAuthRetryableFetchError(error)) {
+    logAuthError(action, error);
+    return UNREACHABLE;
+  }
+  return null;
+}
 
 function isRateLimited(error: AuthError): boolean {
   return (
@@ -80,7 +99,8 @@ export async function signUpAction(
   });
 
   if (error) {
-    if (isRateLimited(error)) return { error: RATE_LIMITED, values };
+    const problem = serviceProblem("signUp", error);
+    if (problem) return { error: problem, values };
     if (error.code === "weak_password") {
       return {
         fieldErrors: { password: "Choose a stronger password." },
@@ -115,17 +135,22 @@ export async function logInAction(
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
 
   if (error) {
-    if (isRateLimited(error)) return { error: RATE_LIMITED, values };
+    const problem = serviceProblem("logIn", error);
+    if (problem) return { error: problem, values };
     if (error.code === "email_not_confirmed") {
       // Safe to say: Supabase only returns this after checking the password.
       return {
         error:
-          "Please confirm your email first. Check your inbox for the link we sent.",
+          "Please confirm your email first. Open the link we emailed you when you signed up, then log in here. If you can't find it, check your spam folder.",
         values,
       };
     }
     if (error.code === "invalid_credentials") {
-      return { error: "Incorrect email or password.", values };
+      return {
+        error:
+          "Incorrect email or password. Check both and try again, or use “Forgot password?” to choose a new one.",
+        values,
+      };
     }
     logAuthError("logIn", error);
     return { error: GENERIC_ERROR, values };
@@ -153,7 +178,8 @@ export async function forgotPasswordAction(
   );
 
   if (error) {
-    if (isRateLimited(error)) return { error: RATE_LIMITED, values };
+    const problem = serviceProblem("forgotPassword", error);
+    if (problem) return { error: problem, values };
     // Other errors: still show the same "check your email" page, so the
     // response never depends on whether the account exists.
     logAuthError("forgotPassword", error);
@@ -174,7 +200,11 @@ export async function resetPasswordAction(
   const supabase = await createSupabaseServerClient();
   // The reset link signed the user in (via /auth/confirm). No session means
   // the link was not used, has expired, or was opened in another browser.
-  const { data: claims } = await supabase.auth.getClaims();
+  const { data: claims, error: claimsError } = await supabase.auth.getClaims();
+  if (claimsError && isAuthRetryableFetchError(claimsError)) {
+    logAuthError("resetPassword", claimsError);
+    return { error: UNREACHABLE };
+  }
   if (!claims?.claims?.sub) {
     return {
       error:
@@ -186,7 +216,8 @@ export async function resetPasswordAction(
     password: parsed.data.password,
   });
   if (error) {
-    if (isRateLimited(error)) return { error: RATE_LIMITED };
+    const problem = serviceProblem("resetPassword", error);
+    if (problem) return { error: problem };
     if (error.code === "same_password") {
       return {
         fieldErrors: {
